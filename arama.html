@@ -11,6 +11,7 @@ const auth=firebase.auth(),db=firebase.firestore();
 const p=new URLSearchParams(location.search);
 let pc,ref,ben;
 auth.onAuthStateChanged(async u=>{
+try{
 if(!u){location.href="index.html";return;}ben=u;
 pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
 let akis=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -36,6 +37,7 @@ let cevap=await pc.createAnswer();await pc.setLocalDescription(cevap);
 await ref.update({durum:"kabul",cevap:{type:cevap.type,sdp:cevap.sdp}});
 ref.collection("arayanAdaylar").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type=="added")pc.addIceCandidate(c.doc.data());}));
 }
+}catch(e){durum.textContent="Hata: "+e.message;}
 });
-async function kapat(){if(ref)await ref.update({durum:"bitti"});location.href="ara.html";}
+async function kapat(){try{if(ref)await ref.update({durum:"bitti"});}catch(e){}location.href="ara.html";}
 </script></body></html>
