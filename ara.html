@@ -1,4 +1,27 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kullanıcı Ara</title><link rel="stylesheet" href="style.css"><script src="ortak.js"></script></head><body><div class="ust"><div class="logo">🔍</div><div><b>Kullanıcı Ara</b><small>12 haneli numara yaz</small></div></div><div class="kutu"><input id="numara" inputmode="numeric" maxlength="12" placeholder="12 haneli numara"><button onclick="ara()">Ara</button><div id="sonuc"></div></div><div class="menu"><a href="anasayfa.html"><span>🏠</span>Ana Sayfa</a><a href="cuzdan.html"><span>👛</span>Cüzdanım</a><a href="profil.html"><span>👤</span>Profilim</a><a href="ayarlar.html"><span>⚙️</span>Ayarlar</a><a href="yardim.html"><span>❓</span>Yardım</a></div><script>
-let ben;fbHazir.then(()=>auth.onAuthStateChanged(u=>{if(!u)location.href='index.html';ben=u}));
-async function ara(){let n=numara.value.trim();if(n.length!=12){sonuc.innerHTML='<p>12 hane yaz</p>';return}sonuc.innerHTML='<p>Aranıyor...</p>';let q=await db.collection('kullanicilar').where('numara','==',n).get();if(q.empty){sonuc.innerHTML='<p>Bu numara bulunamadı</p>';return}let d=q.docs[0];if(d.id==ben.uid){sonuc.innerHTML='<p>Bu senin numaran</p>';return}sonuc.innerHTML='<h3>'+d.data().ad+'</h3><p>'+d.data().numara+'</p><button onclick="location.href=\'sohbet.html?uid='+d.id+'\'">Mesaj Gönder</button>'}
+<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kullanıcı Ara</title><link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
+<div class="ust"><div class="logo">🔍</div><div><b>Kullanıcı Ara</b><small>12 haneli numara yaz</small></div></div>
+<div class="kutu"><input id="numara" inputmode="numeric" placeholder="12 haneli numara"><button onclick="ara()">Ara</button><div id="sonuc"></div></div>
+<div class="menu"><a href="anasayfa.html"><span>🏠</span>Ana Sayfa</a><a href="cuzdan.html"><span>👛</span>Cüzdanım</a><a href="profil.html"><span>👤</span>Profilim</a><a href="ayarlar.html"><span>⚙️</span>Ayarlar</a><a href="yardim.html"><span>❓</span>Yardım</a></div>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",authDomain:"gizlisohbet-344ac.firebaseapp.com",projectId:"gizlisohbet-344ac",storageBucket:"gizlisohbet-344ac.firebasestorage.app",messagingSenderId:"607866135132",appId:"1:607866135132:web:00e004c0e2a9399807fc99"});
+const auth=firebase.auth(),db=firebase.firestore();let ben=null;
+auth.onAuthStateChanged(u=>{if(!u)location.href="index.html";ben=u;gelenDinle();});
+async function ara(){
+sonuc.innerHTML="Aranıyor...";
+let s=await db.collection("kullanicilar").where("numara","==",numara.value.trim()).get();
+if(s.empty){sonuc.innerHTML="Kullanıcı bulunamadı";return;}
+let d=s.docs[0],k=d.data();
+sonuc.innerHTML=`<h3>${k.ad||""}</h3><p>${k.numara}</p>
+<button onclick="location.href='sohbet.html?hedef=${d.id}'">Mesaj Gönder</button>
+<button onclick="location.href='arama.html?hedef=${d.id}'">📞 Sesli Ara</button>`;
+}
+function gelenDinle(){
+db.collection("aramalar").where("aranan","==",ben.uid).where("durum","==","caliyor").onSnapshot(s=>{
+s.forEach(d=>{if(confirm("Gelen sesli arama. Kabul ediyor musun?"))location.href="arama.html?arama="+d.id;
+else db.collection("aramalar").doc(d.id).update({durum:"reddedildi"});});
+});
+}
 </script></body></html>
