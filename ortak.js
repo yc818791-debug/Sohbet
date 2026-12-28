@@ -1,6 +1,4 @@
-const $=i=>document.getElementById(i);
-const db=()=>JSON.parse(localStorage.getItem("db")||"{}");
-const save=d=>localStorage.setItem("db",JSON.stringify(d));
-const me=()=>localStorage.getItem("me");
-function koru(){if(!me()||!db()[me()])location.href="index.html"}
-function out(){localStorage.removeItem("me");location.href="index.html"}
+const firebaseConfig={apiKey:"AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",authDomain:"gizlisohbet-344ac.firebaseapp.com",projectId:"gizlisohbet-344ac",storageBucket:"gizlisohbet-344ac.firebasestorage.app",messagingSenderId:"607866135132",appId:"1:607866135132:web:00e004c0e2a9399807fc99"};
+function yukle(src){return new Promise(r=>{let s=document.createElement('script');s.src=src;s.onload=r;document.head.appendChild(s)})}
+window.fbHazir=(async()=>{await yukle('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await yukle('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');await yukle('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');firebase.initializeApp(firebaseConfig);window.auth=firebase.auth();window.db=firebase.firestore();})();
+function numaraUret(){let n='';for(let i=0;i<12;i++)n+=Math.floor(Math.random()*10);return n}
