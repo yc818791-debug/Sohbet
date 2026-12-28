@@ -9,7 +9,7 @@
 firebase.initializeApp({apiKey:"AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",authDomain:"gizlisohbet-344ac.firebaseapp.com",projectId:"gizlisohbet-344ac",storageBucket:"gizlisohbet-344ac.firebasestorage.app",messagingSenderId:"607866135132",appId:"1:607866135132:web:00e004c0e2a9399807fc99"});
 const auth=firebase.auth(),db=firebase.firestore();
 const p=new URLSearchParams(location.search);
-let pc,ref,ben;
+let pc,ref,ben,bitti=false;
 auth.onAuthStateChanged(async u=>{
 try{
 if(!u){location.href="index.html";return;}ben=u;
@@ -24,8 +24,10 @@ pc.onicecandidate=e=>{if(e.candidate)ref.collection("arayanAdaylar").add(e.candi
 let teklif=await pc.createOffer();await pc.setLocalDescription(teklif);
 await ref.set({arayan:ben.uid,aranan:p.get("hedef"),durum:"caliyor",teklif:{type:teklif.type,sdp:teklif.sdp}});
 durum.textContent="Çalıyor...";
-ref.onSnapshot(async d=>{let v=d.data();if(!v)return;
-if(v.durum=="reddedildi"){durum.textContent="Reddedildi";}
+ref.onSnapshot(async d=>{
+if(!d.exists){if(!bitti){bitti=true;durum.textContent="Arama bitti";setTimeout(()=>location.href="ara.html",1000);}return;}
+let v=d.data();
+if(v.durum=="reddedildi"){durum.textContent="Reddedildi";await kaydiSil();}
 if(v.cevap&&!pc.currentRemoteDescription)await pc.setRemoteDescription(v.cevap);});
 ref.collection("arananAdaylar").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type=="added")pc.addIceCandidate(c.doc.data());}));
 }else{
@@ -35,9 +37,22 @@ let d=await ref.get();
 await pc.setRemoteDescription(d.data().teklif);
 let cevap=await pc.createAnswer();await pc.setLocalDescription(cevap);
 await ref.update({durum:"kabul",cevap:{type:cevap.type,sdp:cevap.sdp}});
+ref.onSnapshot(d=>{if(!d.exists&&!bitti){bitti=true;durum.textContent="Arama bitti";setTimeout(()=>location.href="ara.html",1000);}});
 ref.collection("arayanAdaylar").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type=="added")pc.addIceCandidate(c.doc.data());}));
 }
 }catch(e){durum.textContent="Hata: "+e.message;}
 });
-async function kapat(){try{if(ref)await ref.update({durum:"bitti"});}catch(e){}location.href="ara.html";}
+async function kaydiSil(){
+if(!ref)return;
+for(let alt of["arayanAdaylar","arananAdaylar"]){
+let s=await ref.collection(alt).get();
+await Promise.all(s.docs.map(d=>d.ref.delete()));
+}
+await ref.delete();
+}
+async function kapat(){
+bitti=true;
+try{await kaydiSil();}catch(e){}
+location.href="ara.html";
+}
 </script></body></html>
