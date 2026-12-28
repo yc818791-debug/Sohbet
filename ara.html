@@ -7,8 +7,8 @@
 <div class="menu"><a href="anasayfa.html"><span>🏠</span>Ana Sayfa</a><a href="cuzdan.html"><span>👛</span>Cüzdanım</a><a href="profil.html"><span>👤</span>Profilim</a><a href="ayarlar.html"><span>⚙️</span>Ayarlar</a><a href="yardim.html"><span>❓</span>Yardım</a></div>
 <script>
 firebase.initializeApp({apiKey:"AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",authDomain:"gizlisohbet-344ac.firebaseapp.com",projectId:"gizlisohbet-344ac",storageBucket:"gizlisohbet-344ac.firebasestorage.app",messagingSenderId:"607866135132",appId:"1:607866135132:web:00e004c0e2a9399807fc99"});
-const auth=firebase.auth(),db=firebase.firestore();let ben=null;
-auth.onAuthStateChanged(u=>{if(!u)location.href="index.html";ben=u;gelenDinle();});
+const auth=firebase.auth(),db=firebase.firestore();let ben=null,gosterilen={};
+auth.onAuthStateChanged(u=>{if(!u){location.href="index.html";return;}ben=u;gelenDinle();});
 async function ara(){
 sonuc.innerHTML="Aranıyor...";
 let s=await db.collection("kullanicilar").where("numara","==",numara.value.trim()).get();
@@ -19,9 +19,13 @@ sonuc.innerHTML=`<h3>${k.ad||""}</h3><p>${k.numara}</p>
 <button onclick="location.href='arama.html?hedef=${d.id}'">📞 Sesli Ara</button>`;
 }
 function gelenDinle(){
-db.collection("aramalar").where("aranan","==",ben.uid).where("durum","==","caliyor").onSnapshot(s=>{
-s.forEach(d=>{if(confirm("Gelen sesli arama. Kabul ediyor musun?"))location.href="arama.html?arama="+d.id;
-else db.collection("aramalar").doc(d.id).update({durum:"reddedildi"});});
+db.collection("aramalar").where("aranan","==",ben.uid).onSnapshot(s=>{
+s.forEach(d=>{
+if(d.data().durum!="caliyor"||gosterilen[d.id])return;
+gosterilen[d.id]=1;
+if(confirm("📞 Gelen sesli arama. Kabul ediyor musun?"))location.href="arama.html?arama="+d.id;
+else db.collection("aramalar").doc(d.id).update({durum:"reddedildi"});
 });
+},e=>sonuc.innerHTML="Hata: "+e.message);
 }
 </script></body></html>
