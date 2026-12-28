@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sesli Görüşme</title><link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
+<div class="ust"><div class="logo">📞</div><div><b>Sesli Görüşme</b><small id="durum">Bağlanıyor...</small></div></div>
+<div class="kutu" style="text-align:center"><h1>📞</h1><button onclick="kapat()">Kapat</button></div>
+<audio id="ses" autoplay></audio>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",authDomain:"gizlisohbet-344ac.firebaseapp.com",projectId:"gizlisohbet-344ac",storageBucket:"gizlisohbet-344ac.firebasestorage.app",messagingSenderId:"607866135132",appId:"1:607866135132:web:00e004c0e2a9399807fc99"});
+const auth=firebase.auth(),db=firebase.firestore();
+const p=new URLSearchParams(location.search);
+let pc,ref,ben;
+auth.onAuthStateChanged(async u=>{
+if(!u){location.href="index.html";return;}ben=u;
+pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+let akis=await navigator.mediaDevices.getUserMedia({audio:true});
+akis.getTracks().forEach(t=>pc.addTrack(t,akis));
+pc.ontrack=e=>ses.srcObject=e.streams[0];
+pc.onconnectionstatechange=()=>durum.textContent=pc.connectionState=="connected"?"Konuşuyorsunuz":"Bağlanıyor...";
+if(p.get("hedef")){
+ref=db.collection("aramalar").doc();
+pc.onicecandidate=e=>{if(e.candidate)ref.collection("arayanAdaylar").add(e.candidate.toJSON());};
+let teklif=await pc.createOffer();await pc.setLocalDescription(teklif);
+await ref.set({arayan:ben.uid,aranan:p.get("hedef"),durum:"caliyor",teklif:{type:teklif.type,sdp:teklif.sdp}});
+durum.textContent="Çalıyor...";
+ref.onSnapshot(async d=>{let v=d.data();if(!v)return;
+if(v.durum=="reddedildi"){durum.textContent="Reddedildi";}
+if(v.cevap&&!pc.currentRemoteDescription)await pc.setRemoteDescription(v.cevap);});
+ref.collection("arananAdaylar").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type=="added")pc.addIceCandidate(c.doc.data());}));
+}else{
+ref=db.collection("aramalar").doc(p.get("arama"));
+pc.onicecandidate=e=>{if(e.candidate)ref.collection("arananAdaylar").add(e.candidate.toJSON());};
+let d=await ref.get();
+await pc.setRemoteDescription(d.data().teklif);
+let cevap=await pc.createAnswer();await pc.setLocalDescription(cevap);
+await ref.update({durum:"kabul",cevap:{type:cevap.type,sdp:cevap.sdp}});
+ref.collection("arayanAdaylar").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type=="added")pc.addIceCandidate(c.doc.data());}));
+}
+});
+async function kapat(){if(ref)await ref.update({durum:"bitti"});location.href="ara.html";}
+</script></body></html>
