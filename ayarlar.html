@@ -1,1 +1,433 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Ayarlar</title></head><body><div class="box"><h2>Ayarlar</h2><p>Engellenen kullanıcılar: yok</p><button onclick="if(confirm('Hesabın silinsin mi?')){let d=db();delete d[me()];save(d);out()}">hesabı kapat</button><button class="gri" onclick="location.href='anasayfa.html'">geri</button></div><script src="ortak.js"></script><script>koru()</script></body></html>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ayarlar</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#fff;color:#263238;padding-bottom:30px}
+.ust{position:sticky;top:0;background:#fff;display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #eceff1;z-index:5}
+.geriBtn{width:42px;height:42px;border:0;border-radius:50%;background:#eceff1;color:#546e7a;font-size:21px}
+.ust h1{font-size:22px;margin:0}
+.icerik{padding:16px 12px}
+.gorunum{display:none}
+.gorunum.acik{display:block}
+.menuSatir{display:flex;align-items:center;gap:14px;background:#eceff1;border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer;width:100%;border:0;text-align:left}
+.menuIkon{width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;flex:0 0 48px}
+.menuSatir .orta{flex:1}
+.menuSatir b{font-size:17px;color:#263238}
+.menuSatir small{display:block;color:#607d8b;margin-top:3px;font-size:13px}
+.ok{color:#90a4ae;font-size:20px}
+.kirmiziYazi b{color:#c62828}
+h3{margin:22px 2px 12px}
+h3:first-child{margin-top:4px}
+.mevcutAvatar{width:110px;height:110px;border-radius:50%;background:#b0bec5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:bold;overflow:hidden;margin:6px auto 4px}
+.mevcutAvatar img{width:100%;height:100%;object-fit:cover}
+.karakterIzgara{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.karakter{border:3px solid transparent;border-radius:50%;padding:2px;cursor:pointer;background:#eceff1}
+.karakter img{width:100%;aspect-ratio:1;border-radius:50%;display:block}
+.karakter.secili{border-color:#25d366}
+.arkaIzgara{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arka{border:3px solid transparent;border-radius:16px;overflow:hidden;cursor:pointer;padding:0;background:#eceff1}
+.arka img{width:100%;height:190px;object-fit:cover;display:block}
+.arka.secili{border-color:#25d366}
+.galeriBtn{display:block;text-align:center;margin-top:14px;padding:16px;border-radius:15px;background:#263238;color:#fff;font-weight:bold;font-size:16px;cursor:pointer}
+#mesaj{text-align:center;font-weight:bold;min-height:24px;color:#16b84f;margin-top:14px}
+.sesSatir{display:flex;align-items:center;gap:12px;background:#eceff1;border-radius:15px;padding:13px 14px;margin-bottom:9px;cursor:pointer;border:2px solid transparent}
+.sesSatir.secili{border-color:#25d366;background:#e8f5e9}
+.sesSatir b{flex:1;font-size:16px}
+.calBtn{width:44px;height:44px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:17px;flex:0 0 44px}
+.tik{color:#16b84f;font-weight:bold;font-size:19px;width:24px;text-align:center}
+.yardimKart{background:#eceff1;border-radius:16px;padding:16px;margin-bottom:11px;display:flex;gap:13px}
+.yardimNo{width:38px;height:38px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px;flex:0 0 38px}
+.yardimKart b{font-size:17px}
+.yardimKart p{margin:6px 0 0;color:#455a64;line-height:1.55;font-size:15px}
+.ucret{color:#128c4a;font-weight:bold}
+#gelenArama{position:fixed;inset:0;background:#263238;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:40;text-align:center;padding:24px}
+#gelenAvatar{width:120px;height:120px;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:bold}
+#gelenIsim{font-size:30px;font-weight:bold;margin-top:20px}
+#gelenTip{color:#b0bec5;margin-top:7px;font-size:17px}
+.aramaBtnlar{display:flex;gap:55px;margin-top:65px}
+.aramaBtn{width:72px;height:72px;border:0;border-radius:50%;color:#fff;font-size:31px}
+#reddetBtn{background:#e53935}
+#kabulBtn{background:#25d366}
+</style>
+</head>
+<body>
+
+<div class="ust">
+  <button class="geriBtn" id="geriBtn">←</button>
+  <h1 id="baslik">Ayarlar</h1>
+</div>
+
+<div class="icerik">
+
+  <div class="gorunum acik" id="gorunum-menu">
+    <button class="menuSatir" data-ac="profilResmi" data-baslik="Profil Resmi">
+      <span class="menuIkon">🧑</span>
+      <span class="orta"><b>Profil Resmi Değiştir</b><small>Çizgi karakter seç veya galeriden koy</small></span>
+      <span class="ok">›</span>
+    </button>
+    <button class="menuSatir" data-ac="arkaPlan" data-baslik="Sohbet Arka Planı">
+      <span class="menuIkon">🖼️</span>
+      <span class="orta"><b>Sohbet Arka Planı Değiştir</b><small>Fotoğraf seç veya galeriden koy</small></span>
+      <span class="ok">›</span>
+    </button>
+    <button class="menuSatir" data-ac="aramaSesi" data-baslik="Arama Zil Sesi">
+      <span class="menuIkon">🔔</span>
+      <span class="orta"><b>Arama Zil Sesi</b><small>10 ses arasından seç</small></span>
+      <span class="ok">›</span>
+    </button>
+    <button class="menuSatir" data-ac="mesajSesi" data-baslik="Mesaj Bildirim Sesi">
+      <span class="menuIkon">💬</span>
+      <span class="orta"><b>Mesaj Bildirim Sesi</b><small>10 ses arasından seç</small></span>
+      <span class="ok">›</span>
+    </button>
+    <button class="menuSatir" data-ac="yardim" data-baslik="Yardım">
+      <span class="menuIkon">❓</span>
+      <span class="orta"><b>Yardım</b><small>Uygulama nasıl kullanılır, ücretler</small></span>
+      <span class="ok">›</span>
+    </button>
+    <button class="menuSatir" data-ac="engellenenler" data-baslik="Engellenenler">
+      <span class="menuIkon">🚫</span>
+      <span class="orta"><b>Engellenen Kullanıcılar</b><small id="engellenenOzet">Yükleniyor...</small></span>
+      <span class="ok">›</span>
+    </button>
+    <button class="menuSatir kirmiziYazi" id="hesapKapatBtn">
+      <span class="menuIkon">🗑️</span>
+      <span class="orta"><b>Hesabı Kapat</b><small>Hesabın tamamen silinir</small></span>
+      <span class="ok">›</span>
+    </button>
+  </div>
+
+  <div class="gorunum" id="gorunum-profilResmi">
+    <div class="mevcutAvatar" id="mevcutAvatar">?</div>
+    <h3>Erkek Karakterler</h3>
+    <div class="karakterIzgara" id="erkekler"></div>
+    <h3>Kız Karakterler</h3>
+    <div class="karakterIzgara" id="kizlar"></div>
+    <label class="galeriBtn">📷 Galeriden Resim Koy
+      <input type="file" id="profilGaleri" accept="image/*" hidden>
+    </label>
+  </div>
+
+  <div class="gorunum" id="gorunum-arkaPlan">
+    <h3>Hazır Fotoğraflar</h3>
+    <div class="arkaIzgara" id="arkalar"></div>
+    <label class="galeriBtn">📷 Galeriden Resim Koy
+      <input type="file" id="arkaGaleri" accept="image/*" hidden>
+    </label>
+  </div>
+
+  <div class="gorunum" id="gorunum-aramaSesi">
+    <div id="aramaSesListe"></div>
+  </div>
+
+  <div class="gorunum" id="gorunum-mesajSesi">
+    <div id="mesajSesListe"></div>
+  </div>
+
+  <div class="gorunum" id="gorunum-yardim">
+    <div id="yardimListe"></div>
+  </div>
+
+  <div class="gorunum" id="gorunum-engellenenler">
+    <div id="engellenenListe"></div>
+  </div>
+
+  <p id="mesaj"></p>
+</div>
+
+<div id="gelenArama">
+  <div id="gelenAvatar">?</div>
+  <div id="gelenIsim"></div>
+  <div id="gelenTip"></div>
+  <div class="aramaBtnlar">
+    <button class="aramaBtn" id="reddetBtn">📞</button>
+    <button class="aramaBtn" id="kabulBtn">📞</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, doc, getDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
+  authDomain: "gizlisohbet-344ac.firebaseapp.com",
+  projectId: "gizlisohbet-344ac"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+const UCRETLER = { mesaj: 1, sesli: 5, goruntulu: 10 };
+
+let benimUid = null;
+let ben = {};
+let aktifGorunum = "menu";
+let gelenAramaId = null;
+
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function adAl(k){ return k?.kullaniciAdi || k?.ad || k?.isim || k?.kullanici || "Kullanıcı"; }
+function bilgiYaz(yazi){
+  $("mesaj").textContent = yazi;
+  setTimeout(() => { if ($("mesaj").textContent === yazi) $("mesaj").textContent = ""; }, 2600);
+}
+
+function gorunumAc(id, baslik){
+  aktifGorunum = id;
+  document.querySelectorAll(".gorunum").forEach(g => g.classList.remove("acik"));
+  $("gorunum-" + id).classList.add("acik");
+  $("baslik").textContent = baslik;
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("[data-ac]").forEach(btn => {
+  btn.onclick = () => gorunumAc(btn.dataset.ac, btn.dataset.baslik);
+});
+$("geriBtn").onclick = () => {
+  sesDurdur();
+  if (aktifGorunum !== "menu") gorunumAc("menu", "Ayarlar");
+  else location.href = "profil.html";
+};
+
+const erkekKarakterler = [
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Emre&hair=short01&glassesProbability=0&backgroundColor=b6e3f4",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Mert&hair=short05&glassesProbability=0&backgroundColor=c0aede",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Kaan&hair=short09&glassesProbability=0&backgroundColor=d1d4f9",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Arda&hair=short13&glassesProbability=0&backgroundColor=ffd5dc",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Efe&hair=short17&glassesProbability=0&backgroundColor=ffdfbf"
+];
+const kizKarakterler = [
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Elif&hair=long01&glassesProbability=0&earringsProbability=100&backgroundColor=ffd5dc",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Zeynep&hair=long05&glassesProbability=0&earringsProbability=100&backgroundColor=ffdfbf",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Mira&hair=long09&glassesProbability=0&earringsProbability=100&backgroundColor=b6e3f4",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Selin&hair=long14&glassesProbability=0&earringsProbability=100&backgroundColor=c0aede",
+  "https://api.dicebear.com/9.x/adventurer/svg?seed=Naz&hair=long20&glassesProbability=0&earringsProbability=100&backgroundColor=d1d4f9"
+];
+const arkaPlanlar = [1015,1016,1018,1019,1036,1043,1044,1050,1060,1080]
+  .map(id => "https://picsum.photos/id/" + id + "/720/1280");
+
+function avatarGoster(){
+  const r = ben.profilResmi || "";
+  if (r.startsWith("data:") || r.startsWith("http")) $("mevcutAvatar").innerHTML = `<img src="${esc(r)}">`;
+  else if (r) $("mevcutAvatar").textContent = r;
+  else $("mevcutAvatar").textContent = adAl(ben).charAt(0).toLocaleUpperCase("tr");
+}
+function karakterleriCiz(){
+  const ciz = liste => liste.map(url => `
+    <div class="karakter ${ben.profilResmi === url ? "secili" : ""}" data-karakter="${esc(url)}">
+      <img src="${esc(url)}" loading="lazy">
+    </div>`).join("");
+  $("erkekler").innerHTML = ciz(erkekKarakterler);
+  $("kizlar").innerHTML = ciz(kizKarakterler);
+  document.querySelectorAll("[data-karakter]").forEach(el => {
+    el.onclick = async () => {
+      ben.profilResmi = el.dataset.karakter;
+      avatarGoster();
+      karakterleriCiz();
+      try {
+        await updateDoc(doc(db,"kullanicilar",benimUid), {profilResmi: ben.profilResmi});
+        bilgiYaz("Profil resmin değişti ✓");
+      } catch(e) { bilgiYaz("Kaydedilemedi, tekrar dene."); }
+    };
+  });
+}
+function arkalariCiz(){
+  const secili = ben.sohbetArkaPlani || ben.arkaPlan || "";
+  $("arkalar").innerHTML = arkaPlanlar.map(url => `
+    <button class="arka ${secili === url ? "secili" : ""}" data-arka="${esc(url)}">
+      <img src="${esc(url)}" loading="lazy">
+    </button>`).join("");
+  document.querySelectorAll("[data-arka]").forEach(el => {
+    el.onclick = () => arkaKaydet(el.dataset.arka);
+  });
+}
+async function arkaKaydet(veri){
+  ben.sohbetArkaPlani = veri;
+  ben.arkaPlan = veri;
+  localStorage.setItem("sohbetArkaPlani", veri);
+  arkalariCiz();
+  try {
+    await updateDoc(doc(db,"kullanicilar",benimUid), {sohbetArkaPlani: veri, arkaPlan: veri});
+    bilgiYaz("Sohbet arka planın değişti ✓");
+  } catch(e) { bilgiYaz("Kaydedilemedi, tekrar dene."); }
+}
+
+function resimKucult(dosya, genislik, kare, bitir){
+  const okuyucu = new FileReader();
+  okuyucu.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (kare) {
+        canvas.width = genislik;
+        canvas.height = genislik;
+        const kenar = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width-kenar)/2, (img.height-kenar)/2, kenar, kenar, 0, 0, genislik, genislik);
+      } else {
+        const oran = Math.min(1, genislik / img.width);
+        canvas.width = img.width * oran;
+        canvas.height = img.height * oran;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      }
+      bitir(canvas.toDataURL("image/jpeg", 0.75));
+    };
+    img.src = okuyucu.result;
+  };
+  okuyucu.readAsDataURL(dosya);
+}
+$("profilGaleri").onchange = e => {
+  const dosya = e.target.files[0];
+  if (!dosya) return;
+  resimKucult(dosya, 500, true, async veri => {
+    ben.profilResmi = veri;
+    avatarGoster();
+    karakterleriCiz();
+    try {
+      await updateDoc(doc(db,"kullanicilar",benimUid), {profilResmi: veri});
+      bilgiYaz("Profil resmin değişti ✓");
+    } catch(err) { bilgiYaz("Kaydedilemedi, tekrar dene."); }
+  });
+};
+$("arkaGaleri").onchange = e => {
+  const dosya = e.target.files[0];
+  if (!dosya) return;
+  resimKucult(dosya, 720, false, veri => arkaKaydet(veri));
+};
+
+const aramaSesleri = [
+  {ad:"Klasik Zil", notalar:[880,880,880,0,880,880,880,0], hiz:170},
+  {ad:"Neşeli", notalar:[523,659,784,1047,784,659,523,0], hiz:190},
+  {ad:"Sakin", notalar:[392,440,494,440,392,0], hiz:340},
+  {ad:"Gece", notalar:[330,392,330,262,0,0], hiz:380},
+  {ad:"Deniz", notalar:[440,554,659,554,440,554,659,0], hiz:240},
+  {ad:"Orman", notalar:[587,740,880,740,587,494,0], hiz:230},
+  {ad:"Yıldız", notalar:[1047,784,880,1047,1319,1047,0], hiz:210},
+  {ad:"Melodi", notalar:[494,587,659,587,494,440,494,0], hiz:260},
+  {ad:"Telefon Zili", notalar:[1200,1200,0,1200,1200,0,0,0], hiz:130},
+  {ad:"Ritim", notalar:[523,523,784,523,523,880,0], hiz:200}
+];
+const mesajSesleri = [
+  {ad:"Pop", notalar:[700,1000], hiz:110},
+  {ad:"Ding", notalar:[1319], hiz:260},
+  {ad:"Su Damlası", notalar:[900,600], hiz:150},
+  {ad:"Kuş", notalar:[1568,2093,1568], hiz:110},
+  {ad:"Balon", notalar:[500,750,1000], hiz:100},
+  {ad:"Tık", notalar:[1800], hiz:70},
+  {ad:"Çan", notalar:[1047,784], hiz:220},
+  {ad:"Pırıltı", notalar:[1568,2093,2637], hiz:120},
+  {ad:"Nota", notalar:[659,880], hiz:170},
+  {ad:"Fısıltı", notalar:[440,554], hiz:200}
+];
+
+let sesCtx = null;
+let calanZamanlayici = null;
+function sesDurdur(){
+  if (calanZamanlayici) { clearInterval(calanZamanlayici); calanZamanlayici = null; }
+}
+function notaCal(frekans, sure){
+  if (!frekans) return;
+  if (!sesCtx) sesCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (sesCtx.state === "suspended") sesCtx.resume();
+  const osc = sesCtx.createOscillator();
+  const gain = sesCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.value = frekans;
+  gain.gain.setValueAtTime(0.22, sesCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, sesCtx.currentTime + sure/1000);
+  osc.connect(gain).connect(sesCtx.destination);
+  osc.start();
+  osc.stop(sesCtx.currentTime + sure/1000);
+}
+function sesCal(ses, tekrar){
+  sesDurdur();
+  let i = 0;
+  const adim = () => {
+    if (i >= ses.notalar.length) {
+      if (tekrar) i = 0;
+      else { sesDurdur(); return; }
+    }
+    notaCal(ses.notalar[i], ses.hiz * 1.6);
+    i++;
+  };
+  adim();
+  calanZamanlayici = setInterval(adim, ses.hiz);
+}
+
+function sesListesiCiz(liste, alanId, seciliIndex, kaydet){
+  $(alanId).innerHTML = liste.map((ses, i) => `
+    <div class="sesSatir ${i === seciliIndex ? "secili" : ""}" data-ses="${i}">
+      <button class="calBtn">▶</button>
+      <b>${esc(ses.ad)}</b>
+      <span class="tik">${i === seciliIndex ? "✓" : ""}</span>
+    </div>`).join("");
+  $(alanId).querySelectorAll("[data-ses]").forEach(el => {
+    el.onclick = () => {
+      const i = Number(el.dataset.ses);
+      sesCal(liste[i], false);
+      kaydet(i);
+    };
+  });
+}
+function aramaSesleriniCiz(){
+  const secili = Number(ben.aramaSesi ?? localStorage.getItem("aramaSesi") ?? 0);
+  sesListesiCiz(aramaSesleri, "aramaSesListe", secili, async i => {
+    ben.aramaSesi = i;
+    localStorage.setItem("aramaSesi", i);
+    aramaSesleriniCiz();
+    sesCal(aramaSesleri[i], false);
+    try { await updateDoc(doc(db,"kullanicilar",benimUid), {aramaSesi: i}); } catch(e){}
+    bilgiYaz("Arama sesin değişti ✓");
+  });
+}
+function mesajSesleriniCiz(){
+  const secili = Number(ben.mesajSesi ?? localStorage.getItem("mesajSesi") ?? 0);
+  sesListesiCiz(mesajSesleri, "mesajSesListe", secili, async i => {
+    ben.mesajSesi = i;
+    localStorage.setItem("mesajSesi", i);
+    mesajSesleriniCiz();
+    sesCal(mesajSesleri[i], false);
+    try { await updateDoc(doc(db,"kullanicilar",benimUid), {mesajSesi: i}); } catch(e){}
+    bilgiYaz("Mesaj sesin değişti ✓");
+  });
+}
+
+const yardimlar = [
+  {baslik:"Arkadaş Nasıl Eklenir?", yazi:"Arkadaşından 12 haneli gizli numarasını iste. Ana sayfadaki arama butonuna bas, numarayı yaz, karşına çıkınca ekle de. Numaran profilinde yazar, kimseye verme, sadece konuşmak istediğin kişiye ver."},
+  {baslik:"Mesaj Ücreti", yazi:`Gönderdiğin her mesaj için bakiyenden <span class="ucret">₺${UCRETLER.mesaj}</span> düşer. Gelen mesaj ücretsizdir.`},
+  {baslik:"Mesajlar Siliniyor", yazi:"Gizlilik için her sohbette en fazla son 5 mesaj kalır. Daha eski mesajlar kendiliğinden silinir, geri gelmez."},
+  {baslik:"Sesli Arama Ücreti", yazi:`Sesli aramada dakikası <span class="ucret">₺${UCRETLER.sesli}</span> bakiyenden düşer. Arama bitince kayıt silinir, arama geçmişi tutulmaz.`},
+  {baslik:"Görüntülü Arama Ücreti", yazi:`Görüntülü aramada dakikası <span class="ucret">₺${UCRETLER.goruntulu}</span> bakiyenden düşer. Karşı taraf büyük ekranda görünür, senin kameran sağ altta küçük görünür.`},
+  {baslik:"Nasıl Aranır?", yazi:"Aramalar sayfasından arkadaşının yanındaki telefon butonuna basarsan sesli, kamera butonuna basarsan görüntülü ararsın. Sohbetin içinden de arayabilirsin."},
+  {baslik:"Hikayeler", yazi:"Hikayeler sayfasından yazı veya resim paylaşabilirsin. Hikayen 24 saat sonra kendiliğinden kaybolur."},
+  {baslik:"Bakiye Nasıl Yüklenir?", yazi:"Cüzdan sayfasındaki IBAN'a para gönder, sonra gönderenin isim soyismini yazıp dekont resmini ekleyerek gönder. Onaylanınca bakiyene eklenir."},
+  {baslik:"Profil ve Arka Plan", yazi:"Ayarlardan çizgi karakter seçebilir, galerinden profil resmi koyabilir, sohbet arka planını değiştirebilirsin."},
+  {baslik:"Gizlilik", yazi:"Arama kayıtların silinir, mesajların sadece son 5 tanesi kalır. Numaranı vermediğin kimse sana ulaşamaz."}
+];
+$("yardimListe").innerHTML = yardimlar.map((y, i) => `
+  <div class="yardimKart">
+    <div class="yardimNo">${i + 1}</div>
+    <div><b>${esc(y.baslik)}</b><p>${y.yazi}</p></div>
+  </div>`).join("");
+
+async function engellenenleriCiz(){
+  const liste = ben.engellenenler || [];
+  $("engellenenOzet").textContent = liste.length ? liste.length + " kişi engellenmiş" : "Engellenen kullanıcı yok";
+  if (!liste.length) {
+    $("engellenenListe").innerHTML = `<div class="yardimKart"><div><b>Engellenen kullanıcı yok</b><p>Birini engellersen burada görünür.</p></div></div>`;
+    return;
+  }
+  let html = "";
+  for (const uid of liste) {
+    const s = await getDoc(doc(db,"kullanicilar",uid));
+    const ad = s.exists() ? adAl(s.data()) : "Bilinmeyen";
+    html += `<div class="yardimKart"><div><b>🚫 ${esc(ad)}</b></div></div>`;
+  }
+  $("engellenenListe").innerHTM
