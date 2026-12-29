@@ -6,48 +6,78 @@
 <title>Arama</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#263238;color:#fff;overflow:hidden;background-size:cover;background-position:center}
-#uzakVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#263238;display:none}
-#yerelVideo{position:fixed;top:18px;right:16px;width:112px;height:158px;object-fit:cover;border-radius:16px;border:2px solid rgba(255,255,255,.7);background:#37474f;display:none;z-index:4}
-.ustBilgi{position:fixed;top:0;left:0;right:0;padding:22px;text-align:center;z-index:3;text-shadow:0 1px 5px rgba(0,0,0,.55)}
-#avatar{width:128px;height:128px;margin:52px auto 0;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:bold;overflow:hidden}
+body{margin:0;background:#111;color:#fff;height:100dvh;overflow:hidden}
+#arkaPlan{position:fixed;inset:0;background-size:cover;background-position:center;filter:brightness(.55)}
+#uzakVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}
+#yerelVideo{position:fixed;right:16px;bottom:128px;width:112px;height:164px;object-fit:cover;border-radius:20px;border:2px solid rgba(255,255,255,.75);box-shadow:0 8px 26px rgba(0,0,0,.5);z-index:6;background:#263238;transform:scaleX(-1);display:none;cursor:pointer}
+body.degisti #yerelVideo{inset:0;width:100%;height:100%;border:0;border-radius:0;bottom:auto;right:auto;z-index:1}
+body.degisti #uzakVideo{inset:auto;right:16px;bottom:128px;width:112px;height:164px;border-radius:20px;border:2px solid rgba(255,255,255,.75);box-shadow:0 8px 26px rgba(0,0,0,.5);z-index:6;cursor:pointer}
+#bekleme{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:3}
+#avatar{width:132px;height:132px;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:bold;overflow:hidden}
 #avatar img{width:100%;height:100%;object-fit:cover}
-#isim{font-size:30px;font-weight:bold;margin-top:18px}
-#durum{color:#cfd8dc;margin-top:7px;font-size:17px}
-body.goruntulu #avatar{display:none}
-body.goruntulu .ustBilgi{text-align:left;padding:20px 150px 20px 20px}
-body.goruntulu #isim{margin-top:0;font-size:24px}
-.butonlar{position:fixed;left:0;right:0;bottom:34px;display:flex;justify-content:center;gap:16px;z-index:5;padding:0 12px}
-.btn{width:62px;height:62px;border:0;border-radius:50%;background:rgba(84,110,122,.92);color:#fff;font-size:26px;flex:0 0 62px}
-.btn.kirmizi{background:#e53935}
-.btn.yesil{background:#25d366}
-#kapatBtn{background:#e53935;transform:rotate(135deg);font-size:29px}
-.gizli{display:none!important}
+#kisiAdi{font-size:31px;font-weight:bold;margin-top:22px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#durum{color:#eceff1;margin-top:9px;font-size:17px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#ustBilgi{position:fixed;top:0;left:0;right:0;padding:18px;text-align:center;z-index:5;display:none}
+#ustAd{font-size:21px;font-weight:bold;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+#sure{color:#eceff1;margin-top:4px;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.kontroller{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:14px;padding:22px 10px 30px;z-index:8;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.kontrol{text-align:center;font-size:11px;color:#eceff1}
+.kontrolBtn{width:58px;height:58px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#263238;padding:16px;display:block;margin:0 auto 6px}
+.kontrolBtn svg{width:100%;height:100%}
+.kontrolBtn.aktif{background:#25d366;color:#fff}
+.kontrolBtn.kapali{background:#e53935;color:#fff}
+#bitirBtn{background:#e53935;color:#fff;width:66px;height:66px;padding:19px}
 </style>
 </head>
 <body>
 
+<div id="arkaPlan"></div>
 <video id="uzakVideo" autoplay playsinline></video>
 <video id="yerelVideo" autoplay playsinline muted></video>
 
-<div class="ustBilgi">
+<div id="bekleme">
   <div id="avatar">?</div>
-  <div id="isim">Yükleniyor...</div>
-  <div id="durum">Hazırlanıyor...</div>
+  <div id="kisiAdi">Yükleniyor...</div>
+  <div id="durum">Bağlanıyor...</div>
 </div>
 
-<div class="butonlar">
-  <button class="btn" id="sessizBtn">🎤</button>
-  <button class="btn gizli" id="kameraBtn">📹</button>
-  <button class="btn" id="hoparlorBtn">🔊</button>
-  <button class="btn gizli" id="cevirBtn">🔄</button>
-  <button class="btn" id="kapatBtn">📞</button>
+<div id="ustBilgi">
+  <div id="ustAd"></div>
+  <div id="sure">00:00</div>
+</div>
+
+<div class="kontroller">
+  <div class="kontrol">
+    <button class="kontrolBtn" id="mikrofonBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+    </button>Mikrofon
+  </div>
+  <div class="kontrol">
+    <button class="kontrolBtn" id="hoparlorBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+    </button>Hoparlör
+  </div>
+  <div class="kontrol" id="kameraKontrol">
+    <button class="kontrolBtn" id="kameraBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-3v10l-7-3z"/></svg>
+    </button>Kamera
+  </div>
+  <div class="kontrol" id="cevirKontrol">
+    <button class="kontrolBtn" id="cevirBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg>
+    </button>Çevir
+  </div>
+  <div class="kontrol">
+    <button class="kontrolBtn" id="bitirBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" transform="rotate(135 12 12)"/></svg>
+    </button>Bitir
+  </div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
@@ -58,94 +88,125 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-const params = new URLSearchParams(location.search);
+
+const parametre = new URLSearchParams(location.search);
+let aramaId = parametre.get("aramaId");
+const rol = parametre.get("rol");
+let hedefUid = parametre.get("hedefUid");
+let tip = parametre.get("tip") || "sesli";
+const arayanMiyim = rol !== "aranan";
 
 let benimUid = null;
 let ben = {};
-let hedefUid = params.get("hedefUid");
-let tip = params.get("tip") || "sesli";
-const rol = params.get("rol") === "aranan" ? "aranan" : "arayan";
-const aramaIdParam = params.get("aramaId");
-
+let kisi = {};
 let pc = null;
 let yerelAkis = null;
-let aramaRef = null;
-let basladi = false;
-let bittiMi = false;
-let cevapGeldi = false;
-let uzakHazir = false;
+let uzakAkis = null;
 let adayKuyrugu = [];
-let sureTimer = null;
-let zamanAsimi = null;
-let baslangic = null;
+let bittiMi = false;
+let baglandiMi = false;
+let sureBaslangic = null;
+let sureZamanlayici = null;
+let zilZamanlayici = null;
+let sesCtx = null;
 let onKamera = true;
 let hoparlorAcik = false;
+let dinleyiciler = [];
 
 function esc(s){
   return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function avatarHtml(kisi){
-  const r = kisi.profilResmi || "";
+function adAl(k){ return k?.kullaniciAdi || k?.ad || k?.isim || k?.kullanici || "Kullanıcı"; }
+function avatarHtml(k){
+  const r = k?.profilResmi || "";
   if (r.startsWith("data:") || r.startsWith("http")) return `<img src="${esc(r)}">`;
   if (r) return esc(r);
-  return esc((kisi.kullaniciAdi || "?").charAt(0).toLocaleUpperCase("tr"));
+  return esc(adAl(k).charAt(0).toLocaleUpperCase("tr"));
 }
 function durumYaz(yazi){ $("durum").textContent = yazi; }
-function gorunumAyarla(){
-  const goruntulu = tip === "goruntulu";
-  document.body.classList.toggle("goruntulu", goruntulu);
-  $("uzakVideo").style.display = goruntulu ? "block" : "none";
-  $("yerelVideo").style.display = goruntulu ? "block" : "none";
-  $("kameraBtn").classList.toggle("gizli", !goruntulu);
-  $("cevirBtn").classList.toggle("gizli", !goruntulu);
-  hoparlorAcik = goruntulu;
-  $("hoparlorBtn").classList.toggle("yesil", hoparlorAcik);
-  const bg = localStorage.getItem("sohbetArkaPlan");
-  if (bg && !goruntulu) document.body.style.backgroundImage = bg.startsWith("data:") ? `url(${bg})` : bg;
+
+function zilCal(){
+  zilDurdur();
+  const bip = () => {
+    try {
+      if (!sesCtx) sesCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (sesCtx.state === "suspended") sesCtx.resume();
+      const osc = sesCtx.createOscillator();
+      const gain = sesCtx.createGain();
+      osc.frequency.value = 440;
+      gain.gain.setValueAtTime(0.08, sesCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, sesCtx.currentTime + 1);
+      osc.connect(gain).connect(sesCtx.destination);
+      osc.start();
+      osc.stop(sesCtx.currentTime + 1);
+    } catch(e){}
+  };
+  bip();
+  zilZamanlayici = setInterval(bip, 3000);
 }
-async function kisiYukle(uid){
-  const snap = await getDoc(doc(db,"kullanicilar",uid));
-  const kisi = snap.exists() ? snap.data() : {};
-  $("isim").textContent = kisi.kullaniciAdi || "Kullanıcı";
-  $("avatar").innerHTML = avatarHtml(kisi);
-  return kisi;
+function zilDurdur(){
+  if (zilZamanlayici) { clearInterval(zilZamanlayici); zilZamanlayici = null; }
 }
+
 function sureBaslat(){
-  if (sureTimer) return;
-  baslangic = Date.now();
-  sureTimer = setInterval(() => {
-    const sn = Math.floor((Date.now() - baslangic) / 1000);
+  if (sureBaslangic) return;
+  sureBaslangic = Date.now();
+  sureZamanlayici = setInterval(() => {
+    const sn = Math.floor((Date.now() - sureBaslangic) / 1000);
     const dk = String(Math.floor(sn / 60)).padStart(2,"0");
     const s = String(sn % 60).padStart(2,"0");
-    durumYaz((tip === "goruntulu" ? "📹 Görüntülü arama • " : "📞 Sesli arama • ") + dk + ":" + s);
+    $("sure").textContent = dk + ":" + s;
+    durumYaz(dk + ":" + s);
   }, 500);
 }
-async function adayEkle(aday){
-  if (!pc) return;
-  if (!uzakHazir) { adayKuyrugu.push(aday); return; }
-  try { await pc.addIceCandidate(aday); } catch(e){}
+
+async function kaydiSil(){
+  if (!aramaId) return;
+  try {
+    for (const alt of ["arayanAdaylar","arananAdaylar"]) {
+      const snap = await getDocs(collection(db,"aramalar",aramaId,alt));
+      for (const d of snap.docs) {
+        try { await deleteDoc(d.ref); } catch(e){}
+      }
+    }
+    await deleteDoc(doc(db,"aramalar",aramaId));
+  } catch(e){}
+}
+
+async function aramaBitir(mesaj, hemenGit){
+  if (bittiMi) return;
+  bittiMi = true;
+  zilDurdur();
+  if (sureZamanlayici) clearInterval(sureZamanlayici);
+  dinleyiciler.forEach(d => { try { d(); } catch(e){} });
+  if (yerelAkis) yerelAkis.getTracks().forEach(t => t.stop());
+  if (pc) { try { pc.close(); } catch(e){} }
+  if (mesaj) {
+    $("bekleme").style.display = "flex";
+    $("uzakVideo").style.display = "none";
+    $("yerelVideo").style.display = "none";
+    $("ustBilgi").style.display = "none";
+    durumYaz(mesaj);
+  }
+  await kaydiSil();
+  setTimeout(() => location.href = "anasayfa.html", hemenGit ? 100 : 1400);
+}
+
+async function adayEkle(veri){
+  try {
+    const aday = new RTCIceCandidate(JSON.parse(veri.aday));
+    if (pc && pc.remoteDescription) await pc.addIceCandidate(aday);
+    else adayKuyrugu.push(aday);
+  } catch(e){}
 }
 async function kuyruguBosalt(){
-  uzakHazir = true;
   for (const aday of adayKuyrugu) {
     try { await pc.addIceCandidate(aday); } catch(e){}
   }
   adayKuyrugu = [];
 }
-function adaylariDinle(altKoleksiyon){
-  onSnapshot(collection(aramaRef, altKoleksiyon), snap => {
-    snap.docChanges().forEach(degisim => {
-      if (degisim.type === "added") adayEkle(new RTCIceCandidate(degisim.doc.data()));
-    });
-  });
-}
-async function pcKur(){
-  yerelAkis = await navigator.mediaDevices.getUserMedia({
-    audio: true,
-    video: tip === "goruntulu" ? {facingMode:"user"} : false
-  });
-  if (tip === "goruntulu") $("yerelVideo").srcObject = yerelAkis;
 
+function baglantiKur(){
   pc = new RTCPeerConnection({
     iceServers: [
       {urls:"stun:stun.l.google.com:19302"},
@@ -153,196 +214,257 @@ async function pcKur(){
     ]
   });
   yerelAkis.getTracks().forEach(track => pc.addTrack(track, yerelAkis));
-
+  uzakAkis = new MediaStream();
+  $("uzakVideo").srcObject = uzakAkis;
   pc.ontrack = e => {
-    $("uzakVideo").srcObject = e.streams[0];
-    $("uzakVideo").play().catch(()=>{});
+    e.streams[0].getTracks().forEach(track => {
+      if (!uzakAkis.getTracks().includes(track)) uzakAkis.addTrack(track);
+    });
+    if (tip === "goruntulu") {
+      $("uzakVideo").style.display = "block";
+      $("bekleme").style.display = "none";
+      $("ustBilgi").style.display = "block";
+    }
   };
   pc.onicecandidate = async e => {
-    if (!e.candidate || !aramaRef) return;
-    const alt = rol === "arayan" ? "arayanAdaylar" : "arananAdaylar";
-    try { await addDoc(collection(aramaRef, alt), e.candidate.toJSON()); } catch(err){}
+    if (!e.candidate || !aramaId) return;
+    const alt = arayanMiyim ? "arayanAdaylar" : "arananAdaylar";
+    try {
+      await addDoc(collection(db,"aramalar",aramaId,alt), {
+        aday: JSON.stringify(e.candidate.toJSON())
+      });
+    } catch(err){}
   };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "connected") sureBaslat();
-    if (pc.connectionState === "failed") durumYaz("Bağlantı koptu kanka");
-    if (pc.connectionState === "disconnected") durumYaz("Bağlantı zayıf...");
+    if (pc.connectionState === "connected") {
+      baglandiMi = true;
+      zilDurdur();
+      sureBaslat();
+      if (tip === "goruntulu") {
+        $("bekleme").style.display = "none";
+        $("ustBilgi").style.display = "block";
+      } else {
+        durumYaz("00:00");
+      }
+    }
+    if (["disconnected","failed","closed"].includes(pc.connectionState) && baglandiMi) {
+      aramaBitir("Arama bitti", false);
+    }
   };
 }
-function temizle(){
-  clearInterval(sureTimer);
-  clearTimeout(zamanAsimi);
-  if (yerelAkis) yerelAkis.getTracks().forEach(t => t.stop());
-  if (pc) pc.close();
-}
-async function kaydiSil(){
-  if (!aramaRef) return;
-  try {
-    for (const alt of ["arayanAdaylar","arananAdaylar"]) {
-      const snap = await getDocs(collection(aramaRef, alt));
-      for (const d of snap.docs) await deleteDoc(d.ref);
-    }
-    await deleteDoc(aramaRef);
-  } catch(e){}
-}
-async function bitir(yazi, yeniDurum, bekleme){
-  if (bittiMi) return;
-  bittiMi = true;
-  durumYaz(yazi);
-  temizle();
-  if (aramaRef && yeniDurum) {
-    try { await updateDoc(aramaRef, {durum:yeniDurum}); } catch(e){}
+
+async function medyaAc(){
+  yerelAkis = await navigator.mediaDevices.getUserMedia({
+    audio: true,
+    video: tip === "goruntulu"
+      ? {facingMode:"user", width:{ideal:720}, height:{ideal:1280}}
+      : false
+  });
+  if (tip === "goruntulu") {
+    $("yerelVideo").srcObject = yerelAkis;
+    $("yerelVideo").style.display = "block";
   }
-  setTimeout(async () => {
-    await kaydiSil();
-    location.href = "anasayfa.html";
-  }, bekleme);
 }
-function karsiBitirdi(yazi){
-  if (bittiMi) return;
-  bittiMi = true;
-  durumYaz(yazi);
-  temizle();
-  setTimeout(async () => {
-    await kaydiSil();
-    location.href = "anasayfa.html";
-  }, 1200);
+
+async function kisiBilgisiYukle(){
+  const snap = await getDoc(doc(db,"kullanicilar",hedefUid));
+  kisi = snap.exists() ? snap.data() : {};
+  $("avatar").innerHTML = avatarHtml(kisi);
+  $("kisiAdi").textContent = adAl(kisi);
+  $("ustAd").textContent = adAl(kisi);
+  document.title = adAl(kisi);
 }
 
 async function arayanBaslat(){
-  const hedef = await kisiYukle(hedefUid);
-  gorunumAyarla();
-  durumYaz(tip === "goruntulu" ? "📹 Görüntülü aranıyor..." : "📞 Aranıyor...");
-  aramaRef = await addDoc(collection(db,"aramalar"), {
+  await kisiBilgisiYukle();
+  durumYaz(tip === "goruntulu" ? "Görüntülü aranıyor..." : "Aranıyor...");
+  await medyaAc();
+
+  const ref = doc(collection(db,"aramalar"));
+  aramaId = ref.id;
+  await setDoc(ref, {
     arayanUid: benimUid,
     arananUid: hedefUid,
-    arayanAd: ben.kullaniciAdi || "",
-    arananAd: hedef.kullaniciAdi || "",
+    arayanAd: adAl(ben),
+    arananAd: adAl(kisi),
     tip: tip,
-    durum: "hazirlaniyor",
-    olusturma: serverTimestamp()
-  });
-  await pcKur();
-  adaylariDinle("arananAdaylar");
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  await updateDoc(aramaRef, {
-    offer: {type:offer.type, sdp:offer.sdp},
-    durum: "bekliyor"
+    durum: "bekliyor",
+    zaman: serverTimestamp()
   });
 
-  zamanAsimi = setTimeout(() => {
-    if (!cevapGeldi) bitir("Cevap yok", "iptal", 2500);
+  baglantiKur();
+  const teklif = await pc.createOffer();
+  await pc.setLocalDescription(teklif);
+  await updateDoc(ref, {teklif: JSON.stringify(teklif)});
+  zilCal();
+
+  setTimeout(() => {
+    if (!baglandiMi && !bittiMi) aramaBitir("Cevap yok", false);
   }, 45000);
 
-  onSnapshot(aramaRef, async snap => {
+  dinleyiciler.push(onSnapshot(ref, async snap => {
     if (bittiMi) return;
-    if (!snap.exists()) { karsiBitirdi("Arama bitti"); return; }
-    const v = snap.data();
-    if (v.durum === "kabul" && v.answer && !pc.currentRemoteDescription) {
-      cevapGeldi = true;
-      clearTimeout(zamanAsimi);
-      durumYaz("Bağlanıyor...");
-      await pc.setRemoteDescription(new RTCSessionDescription(v.answer));
-      await kuyruguBosalt();
+    if (!snap.exists()) {
+      if (baglandiMi) aramaBitir("Arama bitti", false);
+      return;
     }
-    if (v.durum === "reddedildi") karsiBitirdi("Arama reddedildi");
-    if (v.durum === "bitti") karsiBitirdi("Arama bitti");
-  });
+    const v = snap.data();
+    if (v.durum === "reddedildi") { aramaBitir("Arama reddedildi", false); return; }
+    if (v.durum === "bitti") { aramaBitir("Arama bitti", false); return; }
+    if (v.cevap && !pc.remoteDescription) {
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(v.cevap)));
+        await kuyruguBosalt();
+        durumYaz("Bağlanıyor...");
+      } catch(e){}
+    }
+  }));
+
+  dinleyiciler.push(onSnapshot(collection(db,"aramalar",aramaId,"arananAdaylar"), s => {
+    s.docChanges().forEach(degisim => {
+      if (degisim.type === "added") adayEkle(degisim.doc.data());
+    });
+  }));
 }
 
 async function arananBaslat(){
-  aramaRef = doc(db,"aramalar",aramaIdParam);
-  const snap = await getDoc(aramaRef);
-  if (!snap.exists()) { durumYaz("Arama bulunamadı"); setTimeout(()=>location.href="anasayfa.html",1500); return; }
-  const v = snap.data();
+  const ref = doc(db,"aramalar",aramaId);
+  const ilk = await getDoc(ref);
+  if (!ilk.exists()) {
+    durumYaz("Arama bulunamadı");
+    setTimeout(() => location.href = "anasayfa.html", 1400);
+    return;
+  }
+  const v = ilk.data();
   tip = v.tip || "sesli";
   hedefUid = v.arayanUid;
-  await kisiYukle(hedefUid);
-  gorunumAyarla();
+  arayuzHazirla();
+  await kisiBilgisiYukle();
   durumYaz("Bağlanıyor...");
-  await pcKur();
-  adaylariDinle("arayanAdaylar");
-  await pc.setRemoteDescription(new RTCSessionDescription(v.offer));
-  await kuyruguBosalt();
-  const answer = await pc.createAnswer();
-  await pc.setLocalDescription(answer);
-  await updateDoc(aramaRef, {
-    answer: {type:answer.type, sdp:answer.sdp},
-    durum: "kabul"
-  });
-  cevapGeldi = true;
-  onSnapshot(aramaRef, s => {
+  await medyaAc();
+  baglantiKur();
+
+  let cevapVerildi = false;
+  dinleyiciler.push(onSnapshot(ref, async snap => {
     if (bittiMi) return;
-    if (!s.exists()) { karsiBitirdi("Arama bitti"); return; }
-    const d = s.data();
-    if (d.durum === "bitti" || d.durum === "iptal") karsiBitirdi("Arama bitti");
-  });
+    if (!snap.exists()) {
+      aramaBitir(baglandiMi ? "Arama bitti" : "Arama iptal edildi", false);
+      return;
+    }
+    const veri = snap.data();
+    if (veri.durum === "bitti") { aramaBitir("Arama bitti", false); return; }
+    if (veri.teklif && !cevapVerildi) {
+      cevapVerildi = true;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(veri.teklif)));
+        await kuyruguBosalt();
+        const cevap = await pc.createAnswer();
+        await pc.setLocalDescription(cevap);
+        await updateDoc(ref, {cevap: JSON.stringify(cevap), durum:"kabul"});
+      } catch(e) {
+        durumYaz("Bağlanılamadı, tekrar dene");
+      }
+    }
+  }));
+
+  dinleyiciler.push(onSnapshot(collection(db,"aramalar",aramaId,"arayanAdaylar"), s => {
+    s.docChanges().forEach(degisim => {
+      if (degisim.type === "added") adayEkle(degisim.doc.data());
+    });
+  }));
 }
 
-onAuthStateChanged(auth, async user => {
-  if (!user) { location.href = "index.html"; return; }
-  if (basladi) return;
-  basladi = true;
-  benimUid = user.uid;
-  const snap = await getDoc(doc(db,"kullanicilar",benimUid));
-  ben = snap.exists() ? snap.data() : {};
-  try {
-    if (rol === "aranan") await arananBaslat();
-    else await arayanBaslat();
-  } catch(e) {
-    durumYaz("Kamera/mikrofon izni yok gibi kanka");
-    if (aramaRef && rol === "arayan") {
-      try { await updateDoc(aramaRef, {durum:"iptal"}); } catch(err){}
-      setTimeout(kaydiSil, 2000);
-    }
-  }
-});
+function arayuzHazirla(){
+  const goruntulu = tip === "goruntulu";
+  $("kameraKontrol").style.display = goruntulu ? "block" : "none";
+  $("cevirKontrol").style.display = goruntulu ? "block" : "none";
+  hoparlorAcik = goruntulu;
+  $("hoparlorBtn").classList.toggle("aktif", hoparlorAcik);
+  const arka = ben.sohbetArkaPlani || ben.arkaPlan || localStorage.getItem("sohbetArkaPlani") || "";
+  if (arka) $("arkaPlan").style.backgroundImage = "url('" + arka + "')";
+}
 
-$("sessizBtn").onclick = () => {
-  const track = yerelAkis?.getAudioTracks()[0];
+$("yerelVideo").onclick = () => document.body.classList.toggle("degisti");
+$("uzakVideo").onclick = () => {
+  if (document.body.classList.contains("degisti")) document.body.classList.remove("degisti");
+};
+
+$("mikrofonBtn").onclick = () => {
+  if (!yerelAkis) return;
+  const track = yerelAkis.getAudioTracks()[0];
   if (!track) return;
   track.enabled = !track.enabled;
-  $("sessizBtn").textContent = track.enabled ? "🎤" : "🔇";
-  $("sessizBtn").classList.toggle("kirmizi", !track.enabled);
+  $("mikrofonBtn").classList.toggle("kapali", !track.enabled);
 };
 $("kameraBtn").onclick = () => {
-  const track = yerelAkis?.getVideoTracks()[0];
+  if (!yerelAkis) return;
+  const track = yerelAkis.getVideoTracks()[0];
   if (!track) return;
   track.enabled = !track.enabled;
-  $("kameraBtn").textContent = track.enabled ? "📹" : "🚫";
-  $("kameraBtn").classList.toggle("kirmizi", !track.enabled);
+  $("kameraBtn").classList.toggle("kapali", !track.enabled);
   $("yerelVideo").style.opacity = track.enabled ? "1" : "0.25";
 };
-$("hoparlorBtn").onclick = () => {
-  hoparlorAcik = !hoparlorAcik;
-  $("hoparlorBtn").classList.toggle("yesil", hoparlorAcik);
-  $("hoparlorBtn").textContent = hoparlorAcik ? "🔊" : "🔈";
-};
 $("cevirBtn").onclick = async () => {
-  if (tip !== "goruntulu" || !pc) return;
-  onKamera = !onKamera;
+  if (!yerelAkis || !pc) return;
   try {
+    onKamera = !onKamera;
     const yeniAkis = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: onKamera ? "user" : "environment"},
-      audio: false
+      video: {facingMode: onKamera ? "user" : "environment", width:{ideal:720}, height:{ideal:1280}}
     });
     const yeniTrack = yeniAkis.getVideoTracks()[0];
-    const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
-    if (sender) await sender.replaceTrack(yeniTrack);
+    const gonderici = pc.getSenders().find(s => s.track && s.track.kind === "video");
+    if (gonderici) await gonderici.replaceTrack(yeniTrack);
     const eskiTrack = yerelAkis.getVideoTracks()[0];
     if (eskiTrack) { yerelAkis.removeTrack(eskiTrack); eskiTrack.stop(); }
     yerelAkis.addTrack(yeniTrack);
-    $("yerelVideo").srcObject = new MediaStream([yeniTrack]);
+    $("yerelVideo").srcObject = yerelAkis;
+    $("yerelVideo").style.transform = onKamera ? "scaleX(-1)" : "none";
   } catch(e) {
     onKamera = !onKamera;
-    durumYaz("Kamera çevrilemedi");
   }
 };
-$("kapatBtn").onclick = () => {
-  if (rol === "arayan" && !cevapGeldi) bitir("Arama iptal edildi", "iptal", 2500);
-  else bitir("Arama bitti", "bitti", 900);
+$("hoparlorBtn").onclick = async () => {
+  hoparlorAcik = !hoparlorAcik;
+  $("hoparlorBtn").classList.toggle("aktif", hoparlorAcik);
+  try {
+    if ($("uzakVideo").setSinkId) {
+      const cihazlar = await navigator.mediaDevices.enumerateDevices();
+      const hoparlor = cihazlar.find(c =>
+        c.kind === "audiooutput" &&
+        (c.label.toLocaleLowerCase("tr").includes("hoparlör") ||
+         c.label.toLowerCase().includes("speaker"))
+      );
+      await $("uzakVideo").setSinkId(hoparlorAcik && hoparlor ? hoparlor.deviceId : "");
+    }
+  } catch(e){}
 };
+$("bitirBtn").onclick = async () => {
+  if (aramaId) {
+    try { await updateDoc(doc(db,"aramalar",aramaId), {durum:"bitti"}); } catch(e){}
+  }
+  aramaBitir(null, true);
+};
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.href = "index.html"; return; }
+  benimUid = user.uid;
+  const benSnap = await getDoc(doc(db,"kullanicilar",benimUid));
+  ben = benSnap.exists() ? benSnap.data() : {};
+  arayuzHazirla();
+  try {
+    if (arayanMiyim) {
+      if (!hedefUid) { location.href = "anasayfa.html"; return; }
+      await arayanBaslat();
+    } else {
+      await arananBaslat();
+    }
+  } catch(e) {
+    durumYaz(tip === "goruntulu"
+      ? "Kamera ve mikrofon izni vermen lazım kanka"
+      : "Mikrofon izni vermen lazım kanka");
+    setTimeout(() => aramaBitir(null, true), 2200);
+  }
+});
 </script>
 </body>
 </html>
