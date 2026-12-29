@@ -1,33 +1,76 @@
 name: APK Olustur
+
 on:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - name: Capacitor kur
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/android@6
-          npm install -D @capacitor/cli@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir -p www
-          cp *.html *.css *.js www/ 2>/dev/null || true
-          printf '{"appId":"com.dertotagi.sohbet","appName":"Dert Ortagi","webDir":"www"}' > capacitor.config.json
+          cp -f *.html www/ 2>/dev/null || true
+          cp -f *.css www/ 2>/dev/null || true
+          cp -f *.js www/ 2>/dev/null || true
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.dertotagi.sohbet",
+            "appName": "Dert Ortagi",
+            "webDir": "www",
+            "server": {
+              "url": "https://yc818791-debug.github.io/Sohbet/",
+              "cleartext": false
+            }
+          }
+          EOF
           npx cap add android
           npx cap sync android
-      - name: APK derle
+
+      - name: Android ayarlari
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          if "RECORD_AUDIO" not in s:
+              perms = '<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    '
+              s = s.replace("<application", perms + "<application", 1)
+              p.write_text(s)
+          PY
+          cat > android/app/src/main/java/com/dertotagi/sohbet/MainActivity.java <<'EOF'
+          package com.dertotagi.sohbet;
+
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getBridge().getWebView().getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+                  getBridge().getWebView().clearCache(true);
+              }
+          }
+          EOF
+
+      - name: APK olustur
+        run: cd android && ./gradlew assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: dert-ortagi-apk
