@@ -850,8 +850,8 @@ jobs:
           res_list = [p for p in glob.glob("**/src/main/res", recursive=True) if "node_modules" not in p]
           if not res_list:
               raise SystemExit("android res yok")
-         res_list = [p for p in res_list if "app/src/main/res" in p] or res_list
-         res = res_list[0]
+          res_list = [p for p in res_list if "app/src/main/res" in p] or res_list
+          res = res_list[0]
           sizes = {"mdpi":48, "hdpi":72, "xhdpi":96, "xxhdpi":144, "xxxhdpi":192}
           fg = {"mdpi":108, "hdpi":162, "xhdpi":216, "xxhdpi":324, "xxxhdpi":432}
           for d, s in sizes.items():
