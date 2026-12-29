@@ -1,1 +1,238 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Profilim</title></head><body><div class="box"><h2>Profilim</h2><p id="pinfo"></p><button class="gri" onclick="location.href='anasayfa.html'">geri</button></div><script src="ortak.js"></script><script>koru();$("pinfo").innerHTML="Kullanıcı adı: "+me()+"<br>Numara: "+db()[me()].num</script></body></html>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profil</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#fff;color:#263238;padding-bottom:34px}
+.ust{position:sticky;top:0;background:#fff;display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #eceff1;z-index:5}
+.geri{width:42px;height:42px;border:0;border-radius:50%;background:#eceff1;font-size:20px}
+.ust h1{font-size:21px;margin:0}
+.icerik{padding:20px 16px;text-align:center}
+#buyukAvatar{width:128px;height:128px;margin:4px auto 0;border-radius:50%;background:#b0bec5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:62px;font-weight:bold;overflow:hidden}
+#buyukAvatar img{width:100%;height:100%;object-fit:cover}
+#kullaniciAdi{font-size:26px;font-weight:bold;margin-top:14px}
+.numaraKutu{background:#263238;color:#fff;border-radius:16px;padding:15px;margin:18px 0}
+.numaraKutu small{color:#b0bec5}
+#numaram{font-size:26px;font-weight:bold;letter-spacing:2px;margin:6px 0 10px}
+.kopyala{border:0;border-radius:11px;background:#25d366;color:#fff;padding:10px 18px;font-weight:bold}
+h3{text-align:left;margin:24px 0 12px}
+.resimler{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.resimSec{height:64px;border-radius:50%;border:3px solid #eceff1;background:#eceff1;font-size:36px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.resimSec.secili{border-color:#25d366;background:#e8f5e9}
+.renkler{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.renk{height:56px;border-radius:14px;border:2px solid #eceff1;cursor:pointer}
+.yukle{display:block;text-align:center;margin-top:13px;padding:14px;border-radius:14px;background:#eceff1;font-weight:bold;cursor:pointer}
+#cikisBtn{width:100%;margin-top:28px;padding:15px;border:0;border-radius:14px;background:#e53935;color:#fff;font-size:17px;font-weight:bold}
+#mesaj{min-height:24px;color:#16b84f;font-weight:bold}
+#gelenArama{position:fixed;inset:0;background:#263238;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:24px}
+#gelenAvatar{width:120px;height:120px;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:bold}
+#gelenIsim{font-size:30px;font-weight:bold;margin-top:20px}
+#gelenTip{color:#b0bec5;margin-top:7px;font-size:17px}
+.aramaBtnlar{display:flex;gap:55px;margin-top:65px}
+.aramaBtn{width:72px;height:72px;border:0;border-radius:50%;color:#fff;font-size:31px}
+#reddetBtn{background:#e53935}
+#kabulBtn{background:#25d366}
+</style>
+</head>
+<body>
+
+<div class="ust">
+  <button class="geri" onclick="location.href='anasayfa.html'">←</button>
+  <h1>Profil</h1>
+</div>
+
+<div class="icerik">
+  <div id="buyukAvatar">?</div>
+  <div id="kullaniciAdi">Yükleniyor...</div>
+
+  <div class="numaraKutu">
+    <small>Gizli numaran</small>
+    <div id="numaram">...</div>
+    <button class="kopyala" id="kopyalaBtn">Numarayı Kopyala</button>
+  </div>
+
+  <h3>Profil resmi seç</h3>
+  <div class="resimler" id="resimler"></div>
+  <label class="yukle">🖼️ Kendi resmimi yükle
+    <input type="file" id="profilInput" accept="image/*" hidden>
+  </label>
+
+  <h3>Sohbet arka planı</h3>
+  <div class="renkler" id="renkler"></div>
+  <label class="yukle">🖼️ Arka plana kendi resmimi koy
+    <input type="file" id="arkaInput" accept="image/*" hidden>
+  </label>
+
+  <p id="mesaj"></p>
+  <button id="cikisBtn">Çıkış Yap</button>
+</div>
+
+<div id="gelenArama">
+  <div id="gelenAvatar">?</div>
+  <div id="gelenIsim"></div>
+  <div id="gelenTip"></div>
+  <div class="aramaBtnlar">
+    <button class="aramaBtn" id="reddetBtn">📞</button>
+    <button class="aramaBtn" id="kabulBtn">📞</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, doc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
+  authDomain: "gizlisohbet-344ac.firebaseapp.com",
+  projectId: "gizlisohbet-344ac"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+let benimUid = null;
+let ben = {};
+let gelenAramaId = null;
+
+const hazirResimler = ["👨","🧔‍♂️","👨‍🦱","👱‍♂️","👨🏽","👩","👩‍🦱","👩‍🦰","👱‍♀️","👩🏽"];
+const arkaPlanlar = [
+  "linear-gradient(160deg,#e8f5e9,#c8e6c9)",
+  "linear-gradient(160deg,#eceff1,#b0bec5)",
+  "linear-gradient(160deg,#263238,#455a64)",
+  "linear-gradient(160deg,#fff3e0,#ffcc80)",
+  "linear-gradient(160deg,#e3f2fd,#90caf9)",
+  "linear-gradient(160deg,#fce4ec,#f8bbd0)",
+  "linear-gradient(160deg,#f3e5f5,#ce93d8)",
+  "linear-gradient(160deg,#e0f2f1,#80cbc4)",
+  "linear-gradient(160deg,#fffde7,#fff59d)",
+  "linear-gradient(160deg,#212121,#616161)"
+];
+
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function avatarGoster(){
+  const r = ben.profilResmi || "";
+  if (r.startsWith("data:") || r.startsWith("http")) $("buyukAvatar").innerHTML = `<img src="${esc(r)}">`;
+  else if (r) $("buyukAvatar").textContent = r;
+  else $("buyukAvatar").textContent = (ben.kullaniciAdi || "?").charAt(0).toLocaleUpperCase("tr");
+  document.querySelectorAll(".resimSec").forEach(el => {
+    el.classList.toggle("secili", el.dataset.resim === r);
+  });
+}
+async function profilResmiKaydet(deger){
+  ben.profilResmi = deger;
+  avatarGoster();
+  try {
+    await updateDoc(doc(db,"kullanicilar",benimUid), {profilResmi: deger});
+    $("mesaj").textContent = "Profil resmi değişti ✓";
+  } catch(e) {
+    $("mesaj").textContent = "Kaydedilemedi, tekrar dene.";
+  }
+}
+async function arkaPlanKaydet(deger){
+  localStorage.setItem("sohbetArkaPlan", deger);
+  try {
+    await updateDoc(doc(db,"kullanicilar",benimUid), {arkaPlan: deger});
+    $("mesaj").textContent = "Arka plan değişti ✓";
+  } catch(e) {
+    $("mesaj").textContent = "Kaydedilemedi, tekrar dene.";
+  }
+}
+function resmiKucult(dosya, genislik, kalite, bitince){
+  const okuyucu = new FileReader();
+  okuyucu.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const oran = Math.min(1, genislik / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width * oran;
+      canvas.height = img.height * oran;
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      bitince(canvas.toDataURL("image/jpeg",kalite));
+    };
+    img.src = okuyucu.result;
+  };
+  okuyucu.readAsDataURL(dosya);
+}
+
+hazirResimler.forEach(r => {
+  const d = document.createElement("div");
+  d.className = "resimSec";
+  d.dataset.resim = r;
+  d.textContent = r;
+  d.onclick = () => profilResmiKaydet(r);
+  $("resimler").appendChild(d);
+});
+arkaPlanlar.forEach(bg => {
+  const d = document.createElement("div");
+  d.className = "renk";
+  d.style.background = bg;
+  d.onclick = () => arkaPlanKaydet(bg);
+  $("renkler").appendChild(d);
+});
+$("profilInput").onchange = e => {
+  if (e.target.files[0]) resmiKucult(e.target.files[0], 400, 0.75, profilResmiKaydet);
+};
+$("arkaInput").onchange = e => {
+  if (e.target.files[0]) resmiKucult(e.target.files[0], 900, 0.72, arkaPlanKaydet);
+};
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.href = "index.html"; return; }
+  benimUid = user.uid;
+  const snap = await getDoc(doc(db,"kullanicilar",benimUid));
+  ben = snap.exists() ? snap.data() : {};
+  $("kullaniciAdi").textContent = ben.kullaniciAdi || "Kullanıcı";
+  $("numaram").textContent = ben.numara || "Numara yok";
+  avatarGoster();
+
+  const aq = query(collection(db,"aramalar"), where("arananUid","==",benimUid));
+  onSnapshot(aq, s => {
+    let aktif = null;
+    s.forEach(d => { if (d.data().durum === "bekliyor") aktif = {id:d.id, ...d.data()}; });
+    if (aktif) {
+      gelenAramaId = aktif.id;
+      $("gelenIsim").textContent = aktif.arayanAd || "Bilinmeyen";
+      $("gelenTip").textContent = aktif.tip === "goruntulu" ? "📹 Görüntülü arama" : "📞 Sesli arama";
+      $("gelenAvatar").textContent = (aktif.arayanAd || "?").charAt(0).toLocaleUpperCase("tr");
+      $("gelenArama").style.display = "flex";
+      if (navigator.vibrate) navigator.vibrate([500,300,500,300,500]);
+    } else {
+      gelenAramaId = null;
+      $("gelenArama").style.display = "none";
+    }
+  });
+});
+
+$("kopyalaBtn").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(ben.numara || "");
+    $("kopyalaBtn").textContent = "Kopyalandı ✓";
+    setTimeout(() => $("kopyalaBtn").textContent = "Numarayı Kopyala", 1600);
+  } catch(e) {
+    $("mesaj").textContent = "Kopyalanamadı, elle yaz kanka.";
+  }
+};
+$("cikisBtn").onclick = async () => {
+  await signOut(auth);
+  location.href = "index.html";
+};
+$("kabulBtn").onclick = () => {
+  if (gelenAramaId) location.href = "arama.html?aramaId=" + encodeURIComponent(gelenAramaId) + "&rol=aranan";
+};
+$("reddetBtn").onclick = async () => {
+  if (!gelenAramaId) return;
+  const id = gelenAramaId;
+  gelenAramaId = null;
+  $("gelenArama").style.display = "none";
+  try { await updateDoc(doc(db,"aramalar",id), {durum:"reddedildi"}); } catch(e){}
+};
+</script>
+</body>
+</html>
