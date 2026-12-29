@@ -6,28 +6,38 @@
 <title>Profil</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#fff;color:#263238;padding-bottom:34px}
+body{margin:0;background:#fff;color:#263238;padding-bottom:30px}
 .ust{position:sticky;top:0;background:#fff;display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #eceff1;z-index:5}
-.geri{width:42px;height:42px;border:0;border-radius:50%;background:#eceff1;font-size:20px}
-.ust h1{font-size:21px;margin:0}
-.icerik{padding:20px 16px;text-align:center}
-#buyukAvatar{width:128px;height:128px;margin:4px auto 0;border-radius:50%;background:#b0bec5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:62px;font-weight:bold;overflow:hidden}
-#buyukAvatar img{width:100%;height:100%;object-fit:cover}
-#kullaniciAdi{font-size:26px;font-weight:bold;margin-top:14px}
-.numaraKutu{background:#263238;color:#fff;border-radius:16px;padding:15px;margin:18px 0}
-.numaraKutu small{color:#b0bec5}
-#numaram{font-size:26px;font-weight:bold;letter-spacing:2px;margin:6px 0 10px}
-.kopyala{border:0;border-radius:11px;background:#25d366;color:#fff;padding:10px 18px;font-weight:bold}
-h3{text-align:left;margin:24px 0 12px}
-.resimler{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.resimSec{height:64px;border-radius:50%;border:3px solid #eceff1;background:#eceff1;font-size:36px;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.resimSec.secili{border-color:#25d366;background:#e8f5e9}
-.renkler{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.renk{height:56px;border-radius:14px;border:2px solid #eceff1;cursor:pointer}
-.yukle{display:block;text-align:center;margin-top:13px;padding:14px;border-radius:14px;background:#eceff1;font-weight:bold;cursor:pointer}
-#cikisBtn{width:100%;margin-top:28px;padding:15px;border:0;border-radius:14px;background:#e53935;color:#fff;font-size:17px;font-weight:bold}
-#mesaj{min-height:24px;color:#16b84f;font-weight:bold}
-#gelenArama{position:fixed;inset:0;background:#263238;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:24px}
+.geriBtn{width:42px;height:42px;border:0;border-radius:50%;background:#eceff1;color:#546e7a;font-size:21px}
+.ust h1{font-size:22px;margin:0}
+.icerik{padding:26px 16px;text-align:center}
+.avatar{width:128px;height:128px;border-radius:50%;background:#b0bec5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:bold;overflow:hidden;margin:0 auto}
+.avatar img{width:100%;height:100%;object-fit:cover}
+#kullaniciAdi{font-size:27px;font-weight:bold;margin:18px 0 6px}
+#numara{color:#607d8b;font-size:17px;letter-spacing:1px}
+.kopyala{margin-top:12px;border:0;border-radius:12px;background:#eceff1;color:#37474f;padding:11px 18px;font-weight:bold;font-size:15px}
+.bakiyeKutu{display:none;background:#263238;color:#fff;border-radius:18px;padding:20px;margin:26px 0 6px}
+.bakiyeKutu small{color:#b0bec5}
+#bakiye{font-size:36px;font-weight:bold;margin-top:6px}
+.btn{width:100%;padding:16px;margin-top:13px;border:0;border-radius:15px;font-size:17px;font-weight:bold}
+.yesil{background:#25d366;color:#fff}
+.gri{background:#eceff1;color:#37474f}
+.koyu{background:#263238;color:#fff}
+.kirmizi{background:#ffebee;color:#c62828}
+h3{text-align:left;margin:30px 2px 12px}
+.hikayeKart{border-radius:16px;overflow:hidden;background:#263238;color:#fff;position:relative;cursor:pointer;text-align:left}
+.hikayeKart img{width:100%;height:210px;object-fit:cover;display:block}
+.hikayeKart .yaziKart{height:210px;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;font-size:20px;font-weight:bold;background:#128c4a}
+.hikayeKart .alt{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.65));font-size:14px}
+.bos{color:#78909c;padding:20px;line-height:1.6}
+#izleyici{position:fixed;inset:0;background:#000;color:#fff;display:none;flex-direction:column;z-index:30}
+#izleyiciUst{display:flex;align-items:center;gap:11px;padding:16px}
+#izleyiciAd{flex:1;font-weight:bold;text-align:left}
+#kapatBtn{border:0;background:transparent;color:#fff;font-size:28px}
+#izleyiciIc{flex:1;display:flex;align-items:center;justify-content:center;padding:14px}
+#izleyiciIc img{max-width:100%;max-height:100%;border-radius:14px}
+#izleyiciYazi{font-size:26px;font-weight:bold;text-align:center;line-height:1.4}
+#gelenArama{position:fixed;inset:0;background:#263238;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:40;text-align:center;padding:24px}
 #gelenAvatar{width:120px;height:120px;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:bold}
 #gelenIsim{font-size:30px;font-weight:bold;margin-top:20px}
 #gelenTip{color:#b0bec5;margin-top:7px;font-size:17px}
@@ -40,34 +50,42 @@ h3{text-align:left;margin:24px 0 12px}
 <body>
 
 <div class="ust">
-  <button class="geri" onclick="location.href='anasayfa.html'">←</button>
-  <h1>Profil</h1>
+  <button class="geriBtn" onclick="history.length>1?history.back():location.href='anasayfa.html'">←</button>
+  <h1 id="baslik">Profil</h1>
 </div>
 
 <div class="icerik">
-  <div id="buyukAvatar">?</div>
+  <div class="avatar" id="avatar">?</div>
   <div id="kullaniciAdi">Yükleniyor...</div>
+  <div id="numara"></div>
+  <button class="kopyala" id="kopyalaBtn">Numarayı Kopyala</button>
 
-  <div class="numaraKutu">
-    <small>Gizli numaran</small>
-    <div id="numaram">...</div>
-    <button class="kopyala" id="kopyalaBtn">Numarayı Kopyala</button>
+  <div class="bakiyeKutu" id="bakiyeKutu">
+    <small>Bakiyen</small>
+    <div id="bakiye">₺0</div>
   </div>
 
-  <h3>Profil resmi seç</h3>
-  <div class="resimler" id="resimler"></div>
-  <label class="yukle">🖼️ Kendi resmimi yükle
-    <input type="file" id="profilInput" accept="image/*" hidden>
-  </label>
+  <div id="kendiBtnlar" style="display:none">
+    <button class="btn yesil" onclick="location.href='ayarlar.html'">⚙️ Ayarlar</button>
+    <button class="btn kirmizi" id="cikisBtn">Çıkış Yap</button>
+  </div>
 
-  <h3>Sohbet arka planı</h3>
-  <div class="renkler" id="renkler"></div>
-  <label class="yukle">🖼️ Arka plana kendi resmimi koy
-    <input type="file" id="arkaInput" accept="image/*" hidden>
-  </label>
+  <div id="baskaBtnlar" style="display:none">
+    <button class="btn yesil" id="mesajBtn">💬 Mesaj Gönder</button>
+    <button class="btn gri" id="sesliBtn">📞 Sesli Ara</button>
+    <button class="btn koyu" id="goruntuluBtn">📹 Görüntülü Ara</button>
+  </div>
 
-  <p id="mesaj"></p>
-  <button id="cikisBtn">Çıkış Yap</button>
+  <h3 id="hikayeBaslik">Hikayesi</h3>
+  <div id="hikayeAlan"><div class="bos">Yükleniyor...</div></div>
+</div>
+
+<div id="izleyici">
+  <div id="izleyiciUst">
+    <div id="izleyiciAd"></div>
+    <button id="kapatBtn">✕</button>
+  </div>
+  <div id="izleyiciIc"></div>
 </div>
 
 <div id="gelenArama">
@@ -95,102 +113,114 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
+const parametre = new URLSearchParams(location.search);
 let benimUid = null;
-let ben = {};
+let hedefUid = parametre.get("uid");
+let kisi = {};
+let hikayeler = [];
 let gelenAramaId = null;
-
-const hazirResimler = ["👨","🧔‍♂️","👨‍🦱","👱‍♂️","👨🏽","👩","👩‍🦱","👩‍🦰","👱‍♀️","👩🏽"];
-const arkaPlanlar = [
-  "linear-gradient(160deg,#e8f5e9,#c8e6c9)",
-  "linear-gradient(160deg,#eceff1,#b0bec5)",
-  "linear-gradient(160deg,#263238,#455a64)",
-  "linear-gradient(160deg,#fff3e0,#ffcc80)",
-  "linear-gradient(160deg,#e3f2fd,#90caf9)",
-  "linear-gradient(160deg,#fce4ec,#f8bbd0)",
-  "linear-gradient(160deg,#f3e5f5,#ce93d8)",
-  "linear-gradient(160deg,#e0f2f1,#80cbc4)",
-  "linear-gradient(160deg,#fffde7,#fff59d)",
-  "linear-gradient(160deg,#212121,#616161)"
-];
 
 function esc(s){
   return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function avatarGoster(){
-  const r = ben.profilResmi || "";
-  if (r.startsWith("data:") || r.startsWith("http")) $("buyukAvatar").innerHTML = `<img src="${esc(r)}">`;
-  else if (r) $("buyukAvatar").textContent = r;
-  else $("buyukAvatar").textContent = (ben.kullaniciAdi || "?").charAt(0).toLocaleUpperCase("tr");
-  document.querySelectorAll(".resimSec").forEach(el => {
-    el.classList.toggle("secili", el.dataset.resim === r);
-  });
+function adAl(k){ return k?.kullaniciAdi || k?.ad || k?.isim || k?.kullanici || "Kullanıcı"; }
+function avatarHtml(k){
+  const r = k?.profilResmi || "";
+  if (r.startsWith("data:") || r.startsWith("http")) return `<img src="${esc(r)}">`;
+  if (r) return esc(r);
+  return esc(adAl(k).charAt(0).toLocaleUpperCase("tr"));
 }
-async function profilResmiKaydet(deger){
-  ben.profilResmi = deger;
-  avatarGoster();
-  try {
-    await updateDoc(doc(db,"kullanicilar",benimUid), {profilResmi: deger});
-    $("mesaj").textContent = "Profil resmi değişti ✓";
-  } catch(e) {
-    $("mesaj").textContent = "Kaydedilemedi, tekrar dene.";
-  }
-}
-async function arkaPlanKaydet(deger){
-  localStorage.setItem("sohbetArkaPlan", deger);
-  try {
-    await updateDoc(doc(db,"kullanicilar",benimUid), {arkaPlan: deger});
-    $("mesaj").textContent = "Arka plan değişti ✓";
-  } catch(e) {
-    $("mesaj").textContent = "Kaydedilemedi, tekrar dene.";
-  }
-}
-function resmiKucult(dosya, genislik, kalite, bitince){
-  const okuyucu = new FileReader();
-  okuyucu.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const oran = Math.min(1, genislik / img.width);
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width * oran;
-      canvas.height = img.height * oran;
-      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-      bitince(canvas.toDataURL("image/jpeg",kalite));
-    };
-    img.src = okuyucu.result;
-  };
-  okuyucu.readAsDataURL(dosya);
+function neKadarOnce(zaman){
+  if (!zaman) return "şimdi";
+  const t = zaman.toDate ? zaman.toDate() : new Date(zaman);
+  const dk = Math.floor((Date.now() - t.getTime()) / 60000);
+  if (dk < 1) return "şimdi";
+  if (dk < 60) return dk + " dk önce";
+  return Math.floor(dk / 60) + " sa önce";
 }
 
-hazirResimler.forEach(r => {
-  const d = document.createElement("div");
-  d.className = "resimSec";
-  d.dataset.resim = r;
-  d.textContent = r;
-  d.onclick = () => profilResmiKaydet(r);
-  $("resimler").appendChild(d);
-});
-arkaPlanlar.forEach(bg => {
-  const d = document.createElement("div");
-  d.className = "renk";
-  d.style.background = bg;
-  d.onclick = () => arkaPlanKaydet(bg);
-  $("renkler").appendChild(d);
-});
-$("profilInput").onchange = e => {
-  if (e.target.files[0]) resmiKucult(e.target.files[0], 400, 0.75, profilResmiKaydet);
+$("kopyalaBtn").onclick = async () => {
+  if (!kisi.numara) return;
+  try {
+    await navigator.clipboard.writeText(kisi.numara);
+    $("kopyalaBtn").textContent = "Kopyalandı ✓";
+    setTimeout(() => $("kopyalaBtn").textContent = "Numarayı Kopyala", 1600);
+  } catch(e) {}
 };
-$("arkaInput").onchange = e => {
-  if (e.target.files[0]) resmiKucult(e.target.files[0], 900, 0.72, arkaPlanKaydet);
+$("cikisBtn").onclick = async () => {
+  await signOut(auth);
+  location.href = "index.html";
 };
+$("kapatBtn").onclick = () => $("izleyici").style.display = "none";
+
+function hikayeleriCiz(){
+  const simdi = Date.now();
+  const aktif = hikayeler.filter(h => !h.bitis || h.bitis > simdi);
+  if (!aktif.length) {
+    $("hikayeAlan").innerHTML = `<div class="bos">Aktif hikaye yok.</div>`;
+    return;
+  }
+  $("hikayeAlan").innerHTML = aktif.map(h => `
+    <div class="hikayeKart" data-hikaye="${esc(h.id)}" style="margin-bottom:10px">
+      ${h.resim ? `<img src="${esc(h.resim)}">` : `<div class="yaziKart">${esc(h.yazi || "")}</div>`}
+      <div class="alt">${esc(neKadarOnce(h.zaman))}</div>
+    </div>`).join("");
+  document.querySelectorAll("[data-hikaye]").forEach(el => {
+    el.onclick = () => {
+      const h = hikayeler.find(x => x.id === el.dataset.hikaye);
+      if (!h) return;
+      $("izleyiciAd").textContent = adAl(kisi) + " • " + neKadarOnce(h.zaman);
+      $("izleyiciIc").innerHTML = h.resim
+        ? `<img src="${esc(h.resim)}">`
+        : `<div id="izleyiciYazi">${esc(h.yazi || "")}</div>`;
+      $("izleyici").style.display = "flex";
+    };
+  });
+}
 
 onAuthStateChanged(auth, async user => {
   if (!user) { location.href = "index.html"; return; }
   benimUid = user.uid;
-  const snap = await getDoc(doc(db,"kullanicilar",benimUid));
-  ben = snap.exists() ? snap.data() : {};
-  $("kullaniciAdi").textContent = ben.kullaniciAdi || "Kullanıcı";
-  $("numaram").textContent = ben.numara || "Numara yok";
-  avatarGoster();
+  if (!hedefUid) hedefUid = benimUid;
+  const kendiMi = hedefUid === benimUid;
+
+  const snap = await getDoc(doc(db,"kullanicilar",hedefUid));
+  if (!snap.exists()) {
+    $("kullaniciAdi").textContent = "Kullanıcı bulunamadı";
+    $("hikayeAlan").innerHTML = `<div class="bos">Bu kullanıcı yok kanka.</div>`;
+    return;
+  }
+  kisi = snap.data();
+  $("baslik").textContent = kendiMi ? "Profilim" : "Profil";
+  $("avatar").innerHTML = avatarHtml(kisi);
+  $("kullaniciAdi").textContent = adAl(kisi);
+  $("numara").textContent = kisi.numara || "";
+  $("hikayeBaslik").textContent = kendiMi ? "Hikayem" : "Hikayesi";
+
+  if (kendiMi) {
+    $("bakiyeKutu").style.display = "block";
+    $("bakiye").textContent = "₺" + Number(kisi.bakiye || 0).toLocaleString("tr-TR");
+    $("kendiBtnlar").style.display = "block";
+  } else {
+    $("baskaBtnlar").style.display = "block";
+    $("mesajBtn").onclick = () => location.href = "sohbet.html?uid=" + encodeURIComponent(hedefUid);
+    $("sesliBtn").onclick = () => location.href = "arama.html?hedefUid=" + encodeURIComponent(hedefUid) + "&tip=sesli";
+    $("goruntuluBtn").onclick = () => location.href = "arama.html?hedefUid=" + encodeURIComponent(hedefUid) + "&tip=goruntulu";
+  }
+
+  const hq = query(collection(db,"hikayeler"), where("uid","==",hedefUid));
+  onSnapshot(hq, s => {
+    hikayeler = [];
+    s.forEach(d => hikayeler.push({id:d.id, ...d.data()}));
+    hikayeler.sort((a,b) => {
+      const ta = a.zaman?.toDate ? a.zaman.toDate() : 0;
+      const tb = b.zaman?.toDate ? b.zaman.toDate() : 0;
+      return tb - ta;
+    });
+    hikayeleriCiz();
+  }, () => {
+    $("hikayeAlan").innerHTML = `<div class="bos">Hikaye yüklenemedi.</div>`;
+  });
 
   const aq = query(collection(db,"aramalar"), where("arananUid","==",benimUid));
   onSnapshot(aq, s => {
@@ -210,19 +240,6 @@ onAuthStateChanged(auth, async user => {
   });
 });
 
-$("kopyalaBtn").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(ben.numara || "");
-    $("kopyalaBtn").textContent = "Kopyalandı ✓";
-    setTimeout(() => $("kopyalaBtn").textContent = "Numarayı Kopyala", 1600);
-  } catch(e) {
-    $("mesaj").textContent = "Kopyalanamadı, elle yaz kanka.";
-  }
-};
-$("cikisBtn").onclick = async () => {
-  await signOut(auth);
-  location.href = "index.html";
-};
 $("kabulBtn").onclick = () => {
   if (gelenAramaId) location.href = "arama.html?aramaId=" + encodeURIComponent(gelenAramaId) + "&rol=aranan";
 };
