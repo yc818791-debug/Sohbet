@@ -1,4 +1,265 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cüzdanım</title><link rel="stylesheet" href="style.css"><script src="ortak.js"></script></head><body><div class="ust"><div class="logo">👛</div><div><b>Cüzdanım</b><small>Bakiyen</small></div></div><div class="kutu" style="text-align:center"><h1 id="bakiye">...</h1><button onclick="yukle(50)">50 TL Yükle</button><button onclick="yukle(100)">100 TL Yükle</button><p id="durum"></p></div><div class="menu"><a href="anasayfa.html"><span>🏠</span>Ana Sayfa</a><a href="ara.html"><span>🔍</span>Kullanıcı Ara</a><a href="profil.html"><span>👤</span>Profilim</a><a href="ayarlar.html"><span>⚙️</span>Ayarlar</a><a href="yardim.html"><span>❓</span>Yardım</a></div><script>
-let ben;fbHazir.then(()=>auth.onAuthStateChanged(u=>{if(!u){location.href='index.html';return}ben=u;db.collection('kullanicilar').doc(u.uid).onSnapshot(d=>bakiye.textContent=(d.data().bakiye||0).toFixed(2)+' TL')}));
-async function yukle(m){await db.collection('kullanicilar').doc(ben.uid).update({bakiye:firebase.firestore.FieldValue.increment(m)});durum.textContent=m+' TL yüklendi'}
-</script></body></html>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sohbet</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;color:#263238;background:#f0f2f5;background-size:cover;background-position:center;background-attachment:fixed}
+.ust{position:sticky;top:0;background:#fff;display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #eceff1;z-index:5}
+.geri{width:40px;height:40px;border:0;border-radius:50%;background:#eceff1;font-size:19px;flex:0 0 40px}
+.avatar{width:44px;height:44px;border-radius:50%;background:#b0bec5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;overflow:hidden;flex:0 0 44px}
+.avatar img{width:100%;height:100%;object-fit:cover}
+#karsiIsim{flex:1;font-weight:bold;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ikonBtn{width:42px;height:42px;border:0;border-radius:50%;background:#eceff1;font-size:19px;flex:0 0 42px}
+#mesajlar{padding:16px 12px 92px;display:flex;flex-direction:column;gap:8px;min-height:calc(100vh - 65px)}
+.balon{max-width:78%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.4;word-wrap:break-word;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.benim{align-self:flex-end;background:#d9fdd3;border-bottom-right-radius:4px}
+.onun{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+.saat{display:block;text-align:right;font-size:11px;color:#78909c;margin-top:4px}
+.bos{align-self:center;background:#fff;color:#78909c;border-radius:12px;padding:12px 16px;text-align:center}
+.altBar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:9px;padding:10px;background:transparent;z-index:6}
+#mesajInput{flex:1;padding:14px 16px;border:0;border-radius:24px;background:#fff;font-size:16px;outline:none;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#gonderBtn{width:52px;height:52px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:21px;flex:0 0 52px}
+#arkaPanel{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:18px;z-index:15;display:none;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
+#arkaPanel h3{margin:0 0 14px}
+.renkler{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.renk{height:58px;border-radius:14px;border:2px solid #eceff1;cursor:pointer}
+.kendiResim{display:block;text-align:center;margin-top:14px;padding:14px;border-radius:14px;background:#eceff1;font-weight:bold;cursor:pointer}
+#panelKapat{width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;background:#263238;color:#fff;font-weight:bold}
+#gelenArama{position:fixed;inset:0;background:#263238;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:24px}
+#gelenAvatar{width:120px;height:120px;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:bold}
+#gelenIsim{font-size:30px;font-weight:bold;margin-top:20px}
+#gelenTip{color:#b0bec5;margin-top:7px;font-size:17px}
+.aramaBtnlar{display:flex;gap:55px;margin-top:65px}
+.aramaBtn{width:72px;height:72px;border:0;border-radius:50%;color:#fff;font-size:31px}
+#reddetBtn{background:#e53935}
+#kabulBtn{background:#25d366}
+</style>
+</head>
+<body>
+
+<div class="ust">
+  <button class="geri" onclick="location.href='anasayfa.html'">←</button>
+  <div class="avatar" id="karsiAvatar">?</div>
+  <div id="karsiIsim">Yükleniyor...</div>
+  <button class="ikonBtn" id="arkaBtn">🎨</button>
+  <button class="ikonBtn" id="sesliBtn">📞</button>
+  <button class="ikonBtn" id="goruntuluBtn">📹</button>
+</div>
+
+<div id="mesajlar"><div class="bos">Yükleniyor...</div></div>
+
+<div class="altBar">
+  <input id="mesajInput" placeholder="Mesaj yaz">
+  <button id="gonderBtn">➤</button>
+</div>
+
+<div id="arkaPanel">
+  <h3>Sohbet arka planı</h3>
+  <div class="renkler" id="renkler"></div>
+  <label class="kendiResim">🖼️ Kendi resmimi koy
+    <input type="file" id="resimInput" accept="image/*" hidden>
+  </label>
+  <button id="panelKapat">Kapat</button>
+</div>
+
+<div id="gelenArama">
+  <div id="gelenAvatar">?</div>
+  <div id="gelenIsim"></div>
+  <div id="gelenTip"></div>
+  <div class="aramaBtnlar">
+    <button class="aramaBtn" id="reddetBtn">📞</button>
+    <button class="aramaBtn" id="kabulBtn">📞</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
+  authDomain: "gizlisohbet-344ac.firebaseapp.com",
+  projectId: "gizlisohbet-344ac"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const karsiUid = new URLSearchParams(location.search).get("uid");
+
+let benimUid = null;
+let ben = {};
+let karsi = {};
+let sohbetId = null;
+let gelenAramaId = null;
+
+const arkaPlanlar = [
+  "linear-gradient(160deg,#e8f5e9,#c8e6c9)",
+  "linear-gradient(160deg,#eceff1,#b0bec5)",
+  "linear-gradient(160deg,#263238,#455a64)",
+  "linear-gradient(160deg,#fff3e0,#ffcc80)",
+  "linear-gradient(160deg,#e3f2fd,#90caf9)",
+  "linear-gradient(160deg,#fce4ec,#f8bbd0)",
+  "linear-gradient(160deg,#f3e5f5,#ce93d8)",
+  "linear-gradient(160deg,#e0f2f1,#80cbc4)",
+  "linear-gradient(160deg,#fffde7,#fff59d)",
+  "linear-gradient(160deg,#212121,#616161)"
+];
+
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function avatarHtml(kisi){
+  const r = kisi.profilResmi || "";
+  if (r.startsWith("data:") || r.startsWith("http")) return `<img src="${esc(r)}">`;
+  if (r) return esc(r);
+  return esc((kisi.kullaniciAdi || "?").charAt(0).toLocaleUpperCase("tr"));
+}
+function arkaPlanUygula(deger){
+  if (!deger) return;
+  if (deger.startsWith("data:")) document.body.style.backgroundImage = `url(${deger})`;
+  else document.body.style.backgroundImage = deger;
+}
+async function arkaPlanKaydet(deger){
+  arkaPlanUygula(deger);
+  localStorage.setItem("sohbetArkaPlan", deger);
+  try { await updateDoc(doc(db,"kullanicilar",benimUid), {arkaPlan: deger}); } catch(e){}
+}
+arkaPlanUygula(localStorage.getItem("sohbetArkaPlan"));
+
+arkaPlanlar.forEach(bg => {
+  const d = document.createElement("div");
+  d.className = "renk";
+  d.style.background = bg;
+  d.onclick = () => { arkaPlanKaydet(bg); $("arkaPanel").style.display = "none"; };
+  $("renkler").appendChild(d);
+});
+$("arkaBtn").onclick = () => $("arkaPanel").style.display = "block";
+$("panelKapat").onclick = () => $("arkaPanel").style.display = "none";
+$("resimInput").onchange = e => {
+  const dosya = e.target.files[0];
+  if (!dosya) return;
+  const okuyucu = new FileReader();
+  okuyucu.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const oran = Math.min(1, 900 / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width * oran;
+      canvas.height = img.height * oran;
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      arkaPlanKaydet(canvas.toDataURL("image/jpeg",0.72));
+      $("arkaPanel").style.display = "none";
+    };
+    img.src = okuyucu.result;
+  };
+  okuyucu.readAsDataURL(dosya);
+};
+
+$("sesliBtn").onclick = () => location.href = "arama.html?hedefUid=" + encodeURIComponent(karsiUid) + "&tip=sesli";
+$("goruntuluBtn").onclick = () => location.href = "arama.html?hedefUid=" + encodeURIComponent(karsiUid) + "&tip=goruntulu";
+
+async function eskiMesajlariSil(){
+  try {
+    const q = query(collection(db,"sohbetler",sohbetId,"mesajlar"), orderBy("zaman","desc"));
+    const snap = await getDocs(q);
+    const fazlalar = snap.docs.slice(5);
+    for (const d of fazlalar) await deleteDoc(d.ref);
+  } catch(e){}
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.href = "index.html"; return; }
+  if (!karsiUid) { location.href = "anasayfa.html"; return; }
+  benimUid = user.uid;
+  sohbetId = [benimUid, karsiUid].sort().join("_");
+
+  const benSnap = await getDoc(doc(db,"kullanicilar",benimUid));
+  ben = benSnap.exists() ? benSnap.data() : {};
+  if (ben.arkaPlan) arkaPlanUygula(ben.arkaPlan);
+
+  const karsiSnap = await getDoc(doc(db,"kullanicilar",karsiUid));
+  karsi = karsiSnap.exists() ? karsiSnap.data() : {};
+  $("karsiIsim").textContent = karsi.kullaniciAdi || "Kullanıcı";
+  $("karsiAvatar").innerHTML = avatarHtml(karsi);
+
+  await setDoc(doc(db,"sohbetler",sohbetId), {
+    katilimcilar: [benimUid, karsiUid],
+    isimler: {[benimUid]: ben.kullaniciAdi || "", [karsiUid]: karsi.kullaniciAdi || ""}
+  }, {merge:true});
+  try { await updateDoc(doc(db,"sohbetler",sohbetId), {[`okunmadi.${benimUid}`]: 0}); } catch(e){}
+
+  const mq = query(collection(db,"sohbetler",sohbetId,"mesajlar"), orderBy("zaman","desc"), limit(5));
+  onSnapshot(mq, snap => {
+    const mesajlar = snap.docs.map(d => d.data()).reverse();
+    if (!mesajlar.length) {
+      $("mesajlar").innerHTML = `<div class="bos">Henüz mesaj yok.<br>İlk mesajı sen yaz kanka.</div>`;
+      return;
+    }
+    $("mesajlar").innerHTML = mesajlar.map(m => {
+      const saat = m.zaman?.toDate ? m.zaman.toDate().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "";
+      return `<div class="balon ${m.gonderenUid === benimUid ? "benim" : "onun"}">${esc(m.metin)}<span class="saat">${saat}</span></div>`;
+    }).join("");
+    window.scrollTo(0, document.body.scrollHeight);
+    updateDoc(doc(db,"sohbetler",sohbetId), {[`okunmadi.${benimUid}`]: 0}).catch(()=>{});
+  });
+
+  const aq = query(collection(db,"aramalar"), where("arananUid","==",benimUid));
+  onSnapshot(aq, s => {
+    let aktif = null;
+    s.forEach(d => { if (d.data().durum === "bekliyor") aktif = {id:d.id, ...d.data()}; });
+    if (aktif) {
+      gelenAramaId = aktif.id;
+      $("gelenIsim").textContent = aktif.arayanAd || "Bilinmeyen";
+      $("gelenTip").textContent = aktif.tip === "goruntulu" ? "📹 Görüntülü arama" : "📞 Sesli arama";
+      $("gelenAvatar").textContent = (aktif.arayanAd || "?").charAt(0).toLocaleUpperCase("tr");
+      $("gelenArama").style.display = "flex";
+      if (navigator.vibrate) navigator.vibrate([500,300,500,300,500]);
+    } else {
+      gelenAramaId = null;
+      $("gelenArama").style.display = "none";
+    }
+  });
+});
+
+async function mesajGonder(){
+  const metin = $("mesajInput").value.trim();
+  if (!metin || !sohbetId) return;
+  $("mesajInput").value = "";
+  try {
+    await addDoc(collection(db,"sohbetler",sohbetId,"mesajlar"), {
+      gonderenUid: benimUid,
+      metin: metin,
+      zaman: serverTimestamp()
+    });
+    await updateDoc(doc(db,"sohbetler",sohbetId), {
+      sonMesaj: metin,
+      sonZaman: serverTimestamp(),
+      [`okunmadi.${karsiUid}`]: increment(1)
+    });
+    setTimeout(eskiMesajlariSil, 900);
+  } catch(e) {
+    $("mesajInput").value = metin;
+    alert("Mesaj gitmedi kanka, interneti kontrol et.");
+  }
+}
+$("gonderBtn").onclick = mesajGonder;
+$("mesajInput").addEventListener("keydown", e => { if (e.key === "Enter") mesajGonder(); });
+
+$("kabulBtn").onclick = () => {
+  if (gelenAramaId) location.href = "arama.html?aramaId=" + encodeURIComponent(gelenAramaId) + "&rol=aranan";
+};
+$("reddetBtn").onclick = async () => {
+  if (!gelenAramaId) return;
+  const id = gelenAramaId;
+  gelenAramaId = null;
+  $("gelenArama").style.display = "none";
+  try { await updateDoc(doc(db,"aramalar",id), {durum:"reddedildi"}); } catch(e){}
+};
+</script>
+</body>
+</html>
