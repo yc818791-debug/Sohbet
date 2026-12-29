@@ -30,14 +30,9 @@ input:focus{box-shadow:0 0 0 2px #25d366}
 #dekontOnizleme{width:100%;border-radius:14px;margin-top:11px;display:none}
 #gonderBtn{width:100%;padding:16px;margin-top:13px;border:0;border-radius:14px;background:#25d366;color:#fff;font-size:18px;font-weight:bold}
 #mesaj{text-align:center;font-weight:bold;min-height:24px;color:#16b84f}
-#yonetici{display:none;background:#fff3e0;border:2px solid #ffcc80;border-radius:16px;padding:16px;margin-top:26px}
-#yonetici h3{margin:0 0 6px}
-#yonetici p{color:#607d8b;margin:0 0 6px;font-size:14px}
-#yonetici input{background:#fff}
-#kaydetBtn{width:100%;padding:14px;margin-top:12px;border:0;border-radius:14px;background:#263238;color:#fff;font-size:16px;font-weight:bold}
 .altMenu{position:fixed;left:0;right:0;bottom:0;height:70px;background:#fff;border-top:1px solid #eceff1;display:flex;z-index:7}
-.menu{flex:1;border:0;background:#fff;color:#78909c;font-size:12px;position:relative;padding:7px 0 5px}
-.menu .ikon{display:block;font-size:23px;line-height:1.15}
+.menu{flex:1;border:0;background:#fff;color:#78909c;font-size:12px;position:relative;padding:8px 0 5px}
+.menu svg{width:25px;height:25px;display:block;margin:0 auto 3px}
 .menu.secili{color:#16b84f;font-weight:bold}
 .menuRozet{position:absolute;top:5px;left:calc(50% + 7px);min-width:21px;height:21px;padding:0 5px;border-radius:50%;background:#25d366;color:#fff;font-size:12px;font-weight:bold;display:none;align-items:center;justify-content:center}
 #gelenArama{position:fixed;inset:0;background:#263238;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:24px}
@@ -64,8 +59,8 @@ input:focus{box-shadow:0 0 0 2px #25d366}
   <h3>Para Yükle</h3>
   <div class="ibanKutu">
     <small>Bu IBAN'a gönder</small>
-    <div id="hesapSahibi">Yükleniyor...</div>
-    <div id="iban">...</div>
+    <div id="hesapSahibi">Ramazan Yıldırım</div>
+    <div id="iban">TR31 0006 7010 0000 0025 0393 14</div>
     <button class="kopyala" id="kopyalaBtn">IBAN'ı Kopyala</button>
   </div>
 
@@ -84,21 +79,25 @@ input:focus{box-shadow:0 0 0 2px #25d366}
   <img id="dekontOnizleme">
   <button id="gonderBtn">Dekontu Gönder</button>
   <p id="mesaj"></p>
-
-  <div id="yonetici">
-    <h3>👑 Yönetici</h3>
-    <p>IBAN veya ismi değiştir, herkeste anında değişir.</p>
-    <input id="yeniIsim" placeholder="Hesap sahibi isim soyisim">
-    <input id="yeniIban" placeholder="Yeni IBAN">
-    <button id="kaydetBtn">Kaydet</button>
-  </div>
 </div>
 
 <div class="altMenu">
-  <button class="menu" onclick="location.href='anasayfa.html'"><span class="ikon">💬</span>Sohbetler<span class="menuRozet" id="mesajRozet"></span></button>
-  <button class="menu" onclick="location.href='hikayeler.html'"><span class="ikon">⭕</span>Hikayeler</button>
-  <button class="menu secili"><span class="ikon">👛</span>Cüzdan</button>
-  <button class="menu" onclick="location.href='aramalar.html'"><span class="ikon">📞</span>Aramalar<span class="menuRozet" id="aramaRozet"></span></button>
+  <button class="menu" onclick="location.href='anasayfa.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>
+    Sohbetler<span class="menuRozet" id="mesajRozet"></span>
+  </button>
+  <button class="menu" onclick="location.href='hikayeler.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
+    Hikayeler
+  </button>
+  <button class="menu secili">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="17" cy="14.5" r="1" fill="currentColor"/></svg>
+    Cüzdan
+  </button>
+  <button class="menu" onclick="location.href='aramalar.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+    Aramalar<span class="menuRozet" id="aramaRozet"></span>
+  </button>
 </div>
 
 <div id="gelenArama">
@@ -114,7 +113,7 @@ input:focus{box-shadow:0 0 0 2px #25d366}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, where, doc, setDoc, addDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, where, doc, addDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
@@ -130,8 +129,8 @@ let benimUid = null;
 let ben = {};
 let seciliTutar = 100;
 let dekontVeri = "";
-let aktifIban = "";
-let aktifIsim = "";
+let aktifIban = "TR310006701000000025039314";
+let aktifIsim = "Ramazan Yıldırım";
 let gelenAramaId = null;
 
 function rozet(id, sayi){
@@ -203,7 +202,7 @@ $("gonderBtn").onclick = async () => {
   try {
     await addDoc(collection(db,"odemeTalepleri"), {
       uid: benimUid,
-      kullaniciAdi: ben.kullaniciAdi || "",
+      kullaniciAdi: ben.kullaniciAdi || ben.ad || ben.isim || "",
       numara: ben.numara || "",
       tutar: tutar,
       gonderenAdSoyad: adSoyad,
@@ -225,21 +224,6 @@ $("gonderBtn").onclick = async () => {
   $("gonderBtn").disabled = false;
 };
 
-$("kaydetBtn").onclick = async () => {
-  const yeniIsim = $("yeniIsim").value.trim();
-  const yeniIban = $("yeniIban").value.replace(/\s/g,"").toUpperCase();
-  if (yeniIsim.length < 5) { $("mesaj").style.color="#d32f2f"; $("mesaj").textContent = "İsim soyisim yaz kanka."; return; }
-  if (!yeniIban.startsWith("TR") || yeniIban.length !== 26) { $("mesaj").style.color="#d32f2f"; $("mesaj").textContent = "IBAN TR ile başlamalı, 26 karakter olmalı."; return; }
-  try {
-    await updateDoc(doc(db,"ayarlar","odeme"), {iban:yeniIban, hesapSahibi:yeniIsim});
-    $("mesaj").style.color = "#16b84f";
-    $("mesaj").textContent = "Değişti ✓ Herkeste anında güncellendi.";
-  } catch(e) {
-    $("mesaj").style.color = "#d32f2f";
-    $("mesaj").textContent = "Kaydedilemedi, tekrar dene.";
-  }
-};
-
 onAuthStateChanged(auth, user => {
   if (!user) { location.href = "index.html"; return; }
   benimUid = user.uid;
@@ -249,26 +233,14 @@ onAuthStateChanged(auth, user => {
     $("bakiye").textContent = "₺" + Number(ben.bakiye || 0).toLocaleString("tr-TR");
   });
 
-  onSnapshot(doc(db,"ayarlar","odeme"), async snap => {
-    if (!snap.exists()) {
-      await setDoc(doc(db,"ayarlar","odeme"), {
-        iban: "TR310006701000000025039314",
-        hesapSahibi: "Ramazan Yıldırım",
-        sahipUid: benimUid
-      });
-      return;
-    }
+  onSnapshot(doc(db,"ayarlar","odeme"), snap => {
+    if (!snap.exists()) return;
     const v = snap.data();
-    aktifIban = v.iban || "";
-    aktifIsim = v.hesapSahibi || "";
+    if (v.iban) aktifIban = v.iban;
+    if (v.hesapSahibi) aktifIsim = v.hesapSahibi;
     $("hesapSahibi").textContent = aktifIsim;
     $("iban").textContent = ibanGoster(aktifIban);
-    if (v.sahipUid === benimUid) {
-      $("yonetici").style.display = "block";
-      if (document.activeElement !== $("yeniIsim")) $("yeniIsim").value = aktifIsim;
-      if (document.activeElement !== $("yeniIban")) $("yeniIban").value = aktifIban;
-    }
-  });
+  }, () => {});
 
   const sq = query(collection(db,"sohbetler"), where("katilimcilar","array-contains",benimUid));
   onSnapshot(sq, s => {
