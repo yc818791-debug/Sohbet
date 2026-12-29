@@ -538,3 +538,312 @@ jobs:
               }
           }
           EOF
+          cat > $BASE/GelenAramaActivity.java <<'EOF'
+          package com.dertotagi.sohbet;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.media.AudioAttributes;
+          import android.media.MediaPlayer;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.VibrationEffect;
+          import android.os.Vibrator;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import org.json.JSONObject;
+
+          public class GelenAramaActivity extends Activity {
+              private static String acikArama = "";
+              private String aramaId = "";
+              private String arayan = "";
+              private TextView kisi;
+              private MediaPlayer zil;
+              private Vibrator titresim;
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private volatile boolean kapandi = false;
+
+              public static void baslat(Context c, String id, String arayanUid) {
+                  if (id == null || id.isEmpty()) return;
+                  if (id.equals(acikArama)) return;
+                  Intent i = new Intent(c, GelenAramaActivity.class);
+                  i.putExtra("aramaId", id);
+                  i.putExtra("arayan", arayanUid == null ? "" : arayanUid);
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  try {
+                      c.startActivity(i);
+                  } catch (Exception e) {
+                      AramaYardimci.gelenBildirim(c, id, arayanUid);
+                  }
+              }
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  aramaId = getIntent().getStringExtra("aramaId");
+                  if (aramaId == null) aramaId = "";
+                  arayan = getIntent().getStringExtra("arayan");
+                  if (arayan == null) arayan = "";
+                  if (aramaId.isEmpty()) {
+                      finish();
+                      return;
+                  }
+                  acikArama = aramaId;
+                  AramaYardimci.bildirimiSil(this);
+                  if (Build.VERSION.SDK_INT >= 27) {
+                      setShowWhenLocked(true);
+                      setTurnScreenOn(true);
+                  }
+                  getWindow().addFlags(
+                          WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                                  | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                                  | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                                  | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                  );
+                  ekranKur();
+                  zilBaslat();
+                  kisiBilgisiAl();
+                  durumDinle();
+                  handler.postDelayed(new Runnable() {
+                      @Override
+                      public void run() {
+                          if (!kapandi) reddet();
+                      }
+                  }, 60000);
+              }
+
+              @Override
+              public void onBackPressed() {
+                  reddet();
+              }
+
+              @Override
+              protected void onDestroy() {
+                  kapandi = true;
+                  zilDurdur();
+                  if (aramaId.equals(acikArama)) acikArama = "";
+                  super.onDestroy();
+              }
+              private void ekranKur() {
+                  float d = getResources().getDisplayMetrics().density;
+                  LinearLayout ana = new LinearLayout(this);
+                  ana.setOrientation(LinearLayout.VERTICAL);
+                  ana.setGravity(Gravity.CENTER);
+                  ana.setPadding((int) (24 * d), (int) (24 * d), (int) (24 * d), (int) (24 * d));
+                  ana.setBackgroundColor(Color.rgb(11, 6, 20));
+
+                  TextView baslik = new TextView(this);
+                  baslik.setText("\uD83D\uDCDE Gelen sesli arama");
+                  baslik.setTextColor(Color.WHITE);
+                  baslik.setTextSize(28);
+                  baslik.setGravity(Gravity.CENTER);
+                  ana.addView(baslik, new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                  ));
+
+                  kisi = new TextView(this);
+                  kisi.setText("Dert Orta\u011f\u0131");
+                  kisi.setTextColor(Color.rgb(216, 180, 254));
+                  kisi.setTextSize(22);
+                  kisi.setGravity(Gravity.CENTER);
+                  kisi.setPadding(0, (int) (28 * d), 0, (int) (44 * d));
+                  ana.addView(kisi, new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                  ));
+
+                  Button kabul = new Button(this);
+                  kabul.setText("Kabul Et");
+                  kabul.setTextSize(20);
+                  kabul.setTextColor(Color.WHITE);
+                  kabul.setBackgroundColor(Color.rgb(124, 58, 237));
+                  kabul.setPadding(0, (int) (14 * d), 0, (int) (14 * d));
+                  kabul.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) { kabulEt(); }
+                  });
+                  LinearLayout.LayoutParams kabulParams = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                  );
+                  kabulParams.setMargins(0, (int) (10 * d), 0, (int) (10 * d));
+                  ana.addView(kabul, kabulParams);
+
+                  Button reddet = new Button(this);
+                  reddet.setText("Reddet");
+                  reddet.setTextSize(20);
+                  reddet.setTextColor(Color.WHITE);
+                  reddet.setBackgroundColor(Color.rgb(220, 38, 38));
+                  reddet.setPadding(0, (int) (14 * d), 0, (int) (14 * d));
+                  reddet.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) { reddet(); }
+                  });
+                  LinearLayout.LayoutParams reddetParams = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                  );
+                  reddetParams.setMargins(0, (int) (10 * d), 0, (int) (10 * d));
+                  ana.addView(reddet, reddetParams);
+
+                  setContentView(ana);
+              }
+
+              private void zilBaslat() {
+                  try {
+                      Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                      zil = new MediaPlayer();
+                      zil.setDataSource(this, uri);
+                      zil.setAudioAttributes(new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                              .build());
+                      zil.setLooping(true);
+                      zil.prepare();
+                      zil.start();
+                  } catch (Exception ignored) {}
+                  try {
+                      titresim = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                      long[] desen = {0, 700, 500, 700, 1000};
+                      if (titresim != null) {
+                          if (Build.VERSION.SDK_INT >= 26) {
+                              titresim.vibrate(VibrationEffect.createWaveform(desen, 0));
+                          } else {
+                              titresim.vibrate(desen, 0);
+                          }
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              private void zilDurdur() {
+                  try {
+                      if (zil != null) {
+                          zil.stop();
+                          zil.release();
+                          zil = null;
+                      }
+                  } catch (Exception ignored) {}
+                  try {
+                      if (titresim != null) titresim.cancel();
+                  } catch (Exception ignored) {}
+              }
+              private void kisiBilgisiAl() {
+                  if (arayan.isEmpty()) return;
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          try {
+                              String cevap = AramaYardimci.belgeAl(GelenAramaActivity.this, "kullanicilar/" + arayan);
+                              JSONObject o = new JSONObject(cevap);
+                              JSONObject fields = o.optJSONObject("fields");
+                              if (fields == null) return;
+                              String ad = alan(fields, "ad");
+                              String numara = alan(fields, "numara");
+                              final String yazi;
+                              if (!ad.isEmpty() && !numara.isEmpty()) yazi = ad + "\n" + numara;
+                              else if (!ad.isEmpty()) yazi = ad;
+                              else yazi = numara;
+                              if (!yazi.isEmpty()) {
+                                  handler.post(new Runnable() {
+                                      @Override
+                                      public void run() {
+                                          if (kisi != null) kisi.setText(yazi);
+                                      }
+                                  });
+                              }
+                          } catch (Exception ignored) {}
+                      }
+                  }).start();
+              }
+
+              private String alan(JSONObject fields, String ad) {
+                  JSONObject o = fields.optJSONObject(ad);
+                  return o == null ? "" : o.optString("stringValue", "");
+              }
+
+              private void durumDinle() {
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          while (!kapandi) {
+                              try { Thread.sleep(2000); } catch (Exception ignored) {}
+                              if (kapandi) break;
+                              try {
+                                  String cevap = AramaYardimci.belgeAl(GelenAramaActivity.this, "aramalar/" + aramaId);
+                                  JSONObject o = new JSONObject(cevap);
+                                  JSONObject fields = o.optJSONObject("fields");
+                                  String durum = fields == null ? "" : alan(fields, "durum");
+                                  if (!"caliyor".equals(durum)) {
+                                      handler.post(new Runnable() {
+                                          @Override
+                                          public void run() { finish(); }
+                                      });
+                                      break;
+                                  }
+                              } catch (Exception e) {
+                                  String mesaj = e.getMessage() == null ? "" : e.getMessage();
+                                  if (mesaj.contains("HTTP 404")) {
+                                      handler.post(new Runnable() {
+                                          @Override
+                                          public void run() { finish(); }
+                                      });
+                                      break;
+                                  }
+                              }
+                          }
+                      }
+                  }).start();
+              }
+
+              private void kabulEt() {
+                  if (kapandi) return;
+                  kapandi = true;
+                  zilDurdur();
+                  AramaYardimci.bildirimiSil(this);
+                  Intent i = new Intent(this, MainActivity.class);
+                  i.putExtra("url", "https://yc818791-debug.github.io/Sohbet/arama.html?arama=" + aramaId);
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  startActivity(i);
+                  finish();
+              }
+
+              private void reddet() {
+                  if (kapandi) return;
+                  kapandi = true;
+                  zilDurdur();
+                  AramaYardimci.bildirimiSil(this);
+                  final String id = aramaId;
+                  final Context app = getApplicationContext();
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          try { AramaYardimci.durumGuncelle(app, id, "reddedildi"); } catch (Exception ignored) {}
+                      }
+                  }).start();
+                  finish();
+              }
+          }
+          EOF
+
+      - name: APK olustur
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dert-ortagi-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
