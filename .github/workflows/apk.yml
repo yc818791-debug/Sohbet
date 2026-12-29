@@ -835,7 +835,48 @@ jobs:
               }
           }
           EOF
-
+      - name: Ikon ve uygulama adi
+        run: |
+          pip install --quiet pillow
+          python3 << 'PY'
+          from PIL import Image, ImageDraw
+          import glob, os, re
+          logos = glob.glob("Meta_AI_*.webp") + glob.glob("icon.png")
+          if not logos:
+              raise SystemExit("logo yok")
+          img = Image.open(logos[0]).convert("RGBA")
+          w, h = img.size
+          img = img.crop((int(w*0.07), int(h*0.07), int(w*0.93), int(h*0.93)))
+          res_list = [p for p in glob.glob("**/src/main/res", recursive=True) if "node_modules" not in p]
+          if not res_list:
+              raise SystemExit("android res yok")
+          res = res_list[0]
+          sizes = {"mdpi":48, "hdpi":72, "xhdpi":96, "xxhdpi":144, "xxxhdpi":192}
+          fg = {"mdpi":108, "hdpi":162, "xhdpi":216, "xxhdpi":324, "xxxhdpi":432}
+          for d, s in sizes.items():
+              folder = os.path.join(res, "mipmap-" + d)
+              os.makedirs(folder, exist_ok=True)
+              img.resize((s, s), Image.LANCZOS).save(os.path.join(folder, "ic_launcher.png"))
+              round_img = img.resize((s, s), Image.LANCZOS)
+              mask = Image.new("L", (s, s), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, s, s), fill=255)
+              round_img.putalpha(mask)
+              round_img.save(os.path.join(folder, "ic_launcher_round.png"))
+              f = fg[d]
+              img.resize((f, f), Image.LANCZOS).save(os.path.join(folder, "ic_launcher_foreground.png"))
+          strings = os.path.join(res, "values", "strings.xml")
+          if os.path.exists(strings):
+              text = open(strings, encoding="utf-8").read()
+              text = re.sub(r'(<string name="app_name">).*?(</string>)', r'\g<1>Dert Ortağı\g<2>', text)
+              text = text.replace("Dert Ortigi", "Dert Ortağı")
+              open(strings, "w", encoding="utf-8").write(text)
+          bg = os.path.join(res, "values", "ic_launcher_background.xml")
+          if os.path.exists(bg):
+              text = open(bg, encoding="utf-8").read()
+              text = re.sub(r'#[0-9A-Fa-f]{6}', '#0A1030', text)
+              open(bg, "w", encoding="utf-8").write(text)
+          print("ikon tamam")
+          PY
       - name: APK olustur
         run: |
           cd android
