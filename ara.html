@@ -1,14 +1,42 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kullanıcı Ara</title><link rel="stylesheet" href="style.css">
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kullanıcı Ara</title>
+<link rel="stylesheet" href="style.css">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
 <div class="ust"><div class="logo">🔍</div><div><b>Kullanıcı Ara</b><small>12 haneli numara yaz</small></div></div>
 <div class="kutu"><input id="numara" inputmode="numeric" placeholder="12 haneli numara"><button onclick="ara()">Ara</button><div id="sonuc"></div></div>
 <div class="menu"><a href="anasayfa.html"><span>🏠</span>Ana Sayfa</a><a href="cuzdan.html"><span>👛</span>Cüzdanım</a><a href="profil.html"><span>👤</span>Profilim</a><a href="ayarlar.html"><span>⚙️</span>Ayarlar</a><a href="yardim.html"><span>❓</span>Yardım</a></div>
 <script>
 firebase.initializeApp({apiKey:"AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",authDomain:"gizlisohbet-344ac.firebaseapp.com",projectId:"gizlisohbet-344ac",storageBucket:"gizlisohbet-344ac.firebasestorage.app",messagingSenderId:"607866135132",appId:"1:607866135132:web:00e004c0e2a9399807fc99"});
-const auth=firebase.auth(),db=firebase.firestore();let ben=null,gosterilen={};
-auth.onAuthStateChanged(u=>{if(!u){location.href="index.html";return;}ben=u;gelenDinle();});
+const auth=firebase.auth(),db=firebase.firestore();
+let ben=null,gosterilen={};
+auth.onAuthStateChanged(u=>{
+if(!u){location.href="index.html";return;}
+ben=u;
+kopruKaydet();
+gelenDinle();
+});
+function kopruKaydet(){
+let dene=()=>{
+try{
+if(window.DertOrtagiAndroid&&ben){
+DertOrtagiAndroid.kaydet(ben.uid,ben.refreshToken||"");
+return true;
+}
+}catch(e){}
+return false;
+};
+if(dene())return;
+let i=setInterval(()=>{if(dene())clearInterval(i);},1000);
+setTimeout(()=>clearInterval(i),15000);
+}
 async function ara(){
 sonuc.innerHTML="Aranıyor...";
 let s=await db.collection("kullanicilar").where("numara","==",numara.value.trim()).get();
@@ -23,9 +51,15 @@ db.collection("aramalar").where("aranan","==",ben.uid).onSnapshot(s=>{
 s.forEach(d=>{
 if(d.data().durum!="caliyor"||gosterilen[d.id])return;
 gosterilen[d.id]=1;
+if(window.DertOrtagiAndroid){
+DertOrtagiAndroid.gelenArama(d.id,d.data().arayan||"");
+return;
+}
 if(confirm("📞 Gelen sesli arama. Kabul ediyor musun?"))location.href="arama.html?arama="+d.id;
 else db.collection("aramalar").doc(d.id).update({durum:"reddedildi"});
 });
 },e=>sonuc.innerHTML="Hata: "+e.message);
 }
-</script></body></html>
+</script>
+</body>
+</html>
