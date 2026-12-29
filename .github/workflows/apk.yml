@@ -1,4 +1,4 @@
-name: APK Olustur
+name: APK
 
 on:
   workflow_dispatch:
@@ -22,10 +22,6 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          mkdir -p www
-          cp -f *.html www/ 2>/dev/null || true
-          cp -f *.css www/ 2>/dev/null || true
-          cp -f *.js www/ 2>/dev/null || true
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.dertotagi.sohbet",
@@ -37,41 +33,508 @@ jobs:
             }
           }
           EOF
+          mkdir -p www
+          echo '<html><body></body></html>' > www/index.html
           npx cap add android
           npx cap sync android
 
-      - name: Android ayarlari
+      - name: Android arama sistemi
         run: |
-          python3 - <<'PY'
+          python3 <<'PY'
           import pathlib
           p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
-          if "RECORD_AUDIO" not in s:
-              perms = '<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    '
-              s = s.replace("<application", perms + "<application", 1)
-              p.write_text(s)
+          izinler = [
+              "android.permission.INTERNET",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+              "android.permission.USE_FULL_SCREEN_INTENT",
+              "android.permission.WAKE_LOCK",
+              "android.permission.VIBRATE",
+              "android.permission.RECEIVE_BOOT_COMPLETED"
+          ]
+          eklenecek = ""
+          for izin in izinler:
+              if izin not in s:
+                  eklenecek += '    <uses-permission android:name="' + izin + '" />\n'
+          if eklenecek:
+              s = s.replace("<application", eklenecek + "    <application", 1)
+          if "AramaServisi" not in s:
+              bilesenler = """        <service android:name=".AramaServisi" android:exported="false" android:foregroundServiceType="specialUse">
+                      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Waiting for incoming voice calls" />
+                  </service>
+                  <activity android:name=".GelenAramaActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.NoActionBar" />
+                  <receiver android:name=".AramaServisi$AcilisAlici" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      </intent-filter>
+                  </receiver>
+          """
+              s = s.replace("</application>", bilesenler + "    </application>", 1)
+          p.write_text(s)
           PY
-          cat > android/app/src/main/java/com/dertotagi/sohbet/MainActivity.java <<'EOF'
+          BASE=android/app/src/main/java/com/dertotagi/sohbet
+          mkdir -p $BASE
+          cat > $BASE/MainActivity.java <<'EOF'
           package com.dertotagi.sohbet;
 
+          import android.Manifest;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
+          import java.util.ArrayList;
+          import java.util.List;
 
           public class MainActivity extends BridgeActivity {
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private Runnable dongu;
+              private int sayac = 0;
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  getBridge().getWebView().getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
-                  getBridge().getWebView().clearCache(true);
+                  try {
+                      WebSettings s = getBridge().getWebView().getSettings();
+                      s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+                      getBridge().getWebView().addJavascriptInterface(new Kopru(), "DertOrtagiAndroid");
+                  } catch (Exception ignored) {}
+                  izinleriIste();
+                  servisiBaslat();
+                  dongu = new Runnable() {
+                      @Override
+                      public void run() {
+                          try {
+                              getBridge().getWebView().evaluateJavascript("(function(){try{if(typeof auth!=='undefined'&&auth.currentUser&&window.DertOrtagiAndroid){DertOrtagiAndroid.kaydet(auth.currentUser.uid,auth.currentUser.refreshToken||'');}}catch(e){}})();", null);
+                          } catch (Exception ignored) {}
+                          sayac++;
+                          if (sayac % 10 == 0) servisiBaslat();
+                          handler.postDelayed(this, 3000);
+                      }
+                  };
+                  handler.postDelayed(dongu, 1500);
+                  urlAc(getIntent());
+                  tamEkranIzni();
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  urlAc(intent);
+                  servisiBaslat();
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (dongu != null) handler.removeCallbacks(dongu);
+                  super.onDestroy();
+              }
+
+              private void urlAc(Intent intent) {
+                  if (intent == null) return;
+                  final String url = intent.getStringExtra("url");
+                  if (url == null || url.isEmpty()) return;
+                  intent.removeExtra("url");
+                  if (url.contains("arama.html?arama=") && Build.VERSION.SDK_INT >= 27) {
+                      setShowWhenLocked(true);
+                      setTurnScreenOn(true);
+                  }
+                  handler.postDelayed(new Runnable() {
+                      @Override
+                      public void run() {
+                          try { getBridge().getWebView().loadUrl(url); } catch (Exception ignored) {}
+                      }
+                  }, 700);
+              }
+
+              private void servisiBaslat() {
+                  try {
+                      ContextCompat.startForegroundService(this, new Intent(this, AramaServisi.class));
+                  } catch (Exception ignored) {}
+              }
+
+              private void izinleriIste() {
+                  List<String> izinler = new ArrayList<>();
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                      izinler.add(Manifest.permission.RECORD_AUDIO);
+                  }
+                  if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                      izinler.add(Manifest.permission.POST_NOTIFICATIONS);
+                  }
+                  if (!izinler.isEmpty()) {
+                      ActivityCompat.requestPermissions(this, izinler.toArray(new String[0]), 100);
+                  }
+              }
+
+              private void tamEkranIzni() {
+                  if (Build.VERSION.SDK_INT < 34) return;
+                  try {
+                      android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      SharedPreferences p = getSharedPreferences("dert", MODE_PRIVATE);
+                      if (nm != null && !nm.canUseFullScreenIntent() && !p.getBoolean("tamEkranSoruldu", false)) {
+                          p.edit().putBoolean("tamEkranSoruldu", true).apply();
+                          handler.postDelayed(new Runnable() {
+                              @Override
+                              public void run() {
+                                  try {
+                                      Intent i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
+                                      i.setData(Uri.parse("package:" + getPackageName()));
+                                      startActivity(i);
+                                  } catch (Exception ignored) {}
+                              }
+                          }, 4000);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              public class Kopru {
+                  @JavascriptInterface
+                  public void kaydet(String uid, String refresh) {
+                      if (uid == null || uid.isEmpty()) return;
+                      String yeniRefresh = refresh == null ? "" : refresh;
+                      SharedPreferences p = getSharedPreferences("dert", MODE_PRIVATE);
+                      String eskiUid = p.getString("uid", "");
+                      String eskiRefresh = p.getString("refresh", "");
+                      if (uid.equals(eskiUid) && yeniRefresh.equals(eskiRefresh)) return;
+                      p.edit().putString("uid", uid).putString("refresh", yeniRefresh).apply();
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() { servisiBaslat(); }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void gelenArama(final String aramaId, final String arayan) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              GelenAramaActivity.baslat(MainActivity.this, aramaId, arayan);
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void cikis() {
+                      getSharedPreferences("dert", MODE_PRIVATE).edit().remove("uid").remove("refresh").apply();
+                      AramaYardimci.bildirimiSil(MainActivity.this);
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try { stopService(new Intent(MainActivity.this, AramaServisi.class)); } catch (Exception ignored) {}
+                          }
+                      });
+                  }
               }
           }
           EOF
+          cat > $BASE/AramaYardimci.java <<'EOF'
+          package com.dertotagi.sohbet;
 
-      - name: APK olustur
-        run: cd android && ./gradlew assembleDebug
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.net.URLEncoder;
+          import java.nio.charset.StandardCharsets;
+          import org.json.JSONObject;
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dert-ortagi-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          public class AramaYardimci {
+              static final String API_KEY = "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w";
+              static final String PROJE = "gizlisohbet-344ac";
+              private static String token = "";
+              private static long tokenBitis = 0;
+
+              static SharedPreferences prefs(Context c) {
+                  return c.getSharedPreferences("dert", Context.MODE_PRIVATE);
+              }
+
+              static synchronized String tokenAl(Context c) {
+                  long now = System.currentTimeMillis();
+                  if (token != null && !token.isEmpty() && now < tokenBitis - 60000) return token;
+                  String refresh = prefs(c).getString("refresh", "");
+                  if (refresh == null || refresh.isEmpty()) return "";
+                  try {
+                      String body = "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(refresh, "UTF-8");
+                      String cevap = http("POST", "https://securetoken.googleapis.com/v1/token?key=" + API_KEY, body, "application/x-www-form-urlencoded", "");
+                      JSONObject o = new JSONObject(cevap);
+                      token = o.optString("id_token", "");
+                      long sure = o.optLong("expires_in", 3600);
+                      tokenBitis = now + sure * 1000L;
+                      return token;
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+
+              static String http(String method, String url, String body, String contentType, String auth) throws Exception {
+                  HttpURLConnection bag = (HttpURLConnection) new URL(url).openConnection();
+                  bag.setRequestMethod(method);
+                  bag.setConnectTimeout(6000);
+                  bag.setReadTimeout(6000);
+                  if (auth != null && !auth.isEmpty()) bag.setRequestProperty("Authorization", "Bearer " + auth);
+                  if (body != null) {
+                      bag.setDoOutput(true);
+                      if (contentType != null) bag.setRequestProperty("Content-Type", contentType);
+                      byte[] veri = body.getBytes(StandardCharsets.UTF_8);
+                      OutputStream os = bag.getOutputStream();
+                      os.write(veri);
+                      os.close();
+                  }
+                  int kod = bag.getResponseCode();
+                  InputStream is = kod >= 200 && kod < 300 ? bag.getInputStream() : bag.getErrorStream();
+                  if (is == null) return "";
+                  BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+                  StringBuilder sb = new StringBuilder();
+                  String satir;
+                  while ((satir = br.readLine()) != null) sb.append(satir);
+                  br.close();
+                  if (kod < 200 || kod >= 300) throw new Exception("HTTP " + kod + " " + sb.toString());
+                  return sb.toString();
+              }
+
+              static String belgeAl(Context c, String yol) throws Exception {
+                  String t = tokenAl(c);
+                  if (t.isEmpty()) throw new Exception("token yok");
+                  return http("GET", "https://firestore.googleapis.com/v1/projects/" + PROJE + "/databases/(default)/documents/" + yol, null, null, t);
+              }
+
+              static void durumGuncelle(Context c, String aramaId, String durum) throws Exception {
+                  String t = tokenAl(c);
+                  if (t.isEmpty()) return;
+                  JSONObject govde = new JSONObject();
+                  JSONObject fields = new JSONObject();
+                  JSONObject d = new JSONObject();
+                  d.put("stringValue", durum);
+                  fields.put("durum", d);
+                  govde.put("fields", fields);
+                  String url = "https://firestore.googleapis.com/v1/projects/" + PROJE + "/databases/(default)/documents/aramalar/" + URLEncoder.encode(aramaId, "UTF-8") + "?updateMask.fieldPaths=durum&currentDocument.exists=true";
+                  http("PATCH", url, govde.toString(), "application/json", t);
+              }
+
+              static void gelenBildirim(Context c, String aramaId, String arayan) {
+                  try {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          NotificationChannel kanal = new NotificationChannel("gelen_arama", "Gelen Arama", NotificationManager.IMPORTANCE_HIGH);
+                          kanal.setDescription("Gelen sesli arama");
+                          nm.createNotificationChannel(kanal);
+                      }
+                      Intent i = new Intent(c, GelenAramaActivity.class);
+                      i.putExtra("aramaId", aramaId);
+                      i.putExtra("arayan", arayan == null ? "" : arayan);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      PendingIntent pi = PendingIntent.getActivity(c, aramaId.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      NotificationCompat.Builder b = new NotificationCompat.Builder(c, "gelen_arama")
+                              .setSmallIcon(android.R.drawable.sym_call_incoming)
+                              .setContentTitle("Gelen sesli arama")
+                              .setContentText("Dert Orta\u011f\u0131")
+                              .setPriority(NotificationCompat.PRIORITY_MAX)
+                              .setCategory(NotificationCompat.CATEGORY_CALL)
+                              .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                              .setContentIntent(pi)
+                              .setFullScreenIntent(pi, true)
+                              .setAutoCancel(true)
+                              .setOngoing(true)
+                              .setTimeoutAfter(60000);
+                      nm.notify(2001, b.build());
+                  } catch (Exception ignored) {}
+              }
+
+              static void bildirimiSil(Context c) {
+                  try {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.cancel(2001);
+                  } catch (Exception ignored) {}
+              }
+          }
+          EOF
+          cat > $BASE/AramaServisi.java <<'EOF'
+          package com.dertotagi.sohbet;
+
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.IBinder;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.content.ContextCompat;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class AramaServisi extends Service {
+              private volatile boolean calisiyor = false;
+              private String sonArama = "";
+
+              public static class AcilisAlici extends BroadcastReceiver {
+                  @Override
+                  public void onReceive(Context context, Intent intent) {
+                      try {
+                          String uid = AramaYardimci.prefs(context).getString("uid", "");
+                          if (uid == null || uid.isEmpty()) return;
+                          ContextCompat.startForegroundService(context, new Intent(context, AramaServisi.class));
+                      } catch (Exception ignored) {}
+                  }
+              }
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  onPlanBaslat();
+                  donguBaslat();
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                    onPlanBaslat();
+                  donguBaslat();
+                  return START_STICKY;
+              }
+
+              @Override
+              public void onDestroy() {
+                  calisiyor = false;
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+
+              private void onPlanBaslat() {
+                  try {
+                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      if (nm != null && Build.VERSION.SDK_INT >= 26) {
+                          NotificationChannel kanal = new NotificationChannel("arama_servis", "Arama Bekleme", NotificationManager.IMPORTANCE_LOW);
+                          kanal.setDescription("Gelen aramalar bekleniyor");
+                          nm.createNotificationChannel(kanal);
+                      }
+                      Intent i = new Intent(this, MainActivity.class);
+                      PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      NotificationCompat.Builder b = new NotificationCompat.Builder(this, "arama_servis")
+                              .setSmallIcon(android.R.drawable.sym_call_incoming)
+                              .setContentTitle("Dert Orta\u011f\u0131")
+                              .setContentText("Aramalar bekleniyor")
+                              .setContentIntent(pi)
+                              .setOngoing(true)
+                              .setPriority(NotificationCompat.PRIORITY_LOW);
+                      startForeground(1001, b.build());
+                  } catch (Exception ignored) {}
+              }
+
+              private synchronized void donguBaslat() {
+                  if (calisiyor) return;
+                  calisiyor = true;
+                  Thread t = new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          while (calisiyor) {
+                              try { kontrolEt(); } catch (Exception ignored) {}
+                              try { Thread.sleep(4000); } catch (Exception ignored) {}
+                          }
+                      }
+                  });
+                  t.start();
+              }
+
+              private void kontrolEt() throws Exception {
+                  String uid = AramaYardimci.prefs(this).getString("uid", "");
+                  if (uid == null || uid.isEmpty()) return;
+                  String token = AramaYardimci.tokenAl(this);
+                  if (token.isEmpty()) return;
+                  String cevap = AramaYardimci.http(
+                          "POST",
+                          "https://firestore.googleapis.com/v1/projects/" + AramaYardimci.PROJE + "/databases/(default)/documents:runQuery",
+                          sorguGovde(uid).toString(),
+                          "application/json",
+                          token
+                  );
+                  JSONArray arr = new JSONArray(cevap);
+                  String bulunanId = "";
+                  String arayan = "";
+                  for (int i = 0; i < arr.length(); i++) {
+                      JSONObject o = arr.optJSONObject(i);
+                      if (o == null) continue;
+                      JSONObject doc = o.optJSONObject("document");
+                      if (doc == null) continue;
+                      JSONObject fields = doc.optJSONObject("fields");
+                      if (fields == null) continue;
+                      JSONObject durumObj = fields.optJSONObject("durum");
+                      String durum = durumObj == null ? "" : durumObj.optString("stringValue", "");
+                      if (!"caliyor".equals(durum)) continue;
+                      String name = doc.optString("name", "");
+                      int slash = name.lastIndexOf('/');
+                      bulunanId = slash >= 0 ? name.substring(slash + 1) : name;
+                      JSONObject arayanObj = fields.optJSONObject("arayan");
+                      arayan = arayanObj == null ? "" : arayanObj.optString("stringValue", "");
+                      break;
+                  }
+                  if (bulunanId.isEmpty()) {
+                      sonArama = "";
+                      AramaYardimci.bildirimiSil(this);
+                      return;
+                  }
+                  if (!bulunanId.equals(sonArama)) {
+                      sonArama = bulunanId;
+                      AramaYardimci.gelenBildirim(this, bulunanId, arayan);
+                  }
+              }
+
+              private JSONObject sorguGovde(String uid) throws Exception {
+                  JSONObject govde = new JSONObject();
+                  JSONObject sq = new JSONObject();
+                  JSONArray from = new JSONArray();
+                  JSONObject f = new JSONObject();
+                  f.put("collectionId", "aramalar");
+                  from.put(f);
+                  sq.put("from", from);
+                  JSONObject where = new JSONObject();
+                  where.put("fieldFilter", esitFiltre("aranan", uid));
+                  sq.put("where", where);
+                  sq.put("limit", 20);
+                  govde.put("structuredQuery", sq);
+                  return govde;
+              }
+
+              private JSONObject esitFiltre(String alan, String deger) throws Exception {
+                  JSONObject field = new JSONObject();
+                  field.put("fieldPath", alan);
+                  JSONObject value = new JSONObject();
+                  value.put("stringValue", deger);
+                  JSONObject ff = new JSONObject();
+                  ff.put("field", field);
+                  ff.put("op", "EQUAL");
+                  ff.put("value", value);
+                  return ff;
+              }
+          }
+          EOF
