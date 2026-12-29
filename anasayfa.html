@@ -1,4 +1,225 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dert Ortağı</title><link rel="stylesheet" href="style.css"><script src="ortak.js"></script></head><body><div class="ust"><div class="logo">💬</div><div><b>Dert Ortağı</b><small>Dinlen, paylaş, yalnız değilsin.</small></div></div><div class="kartlar"><div class="kart"><small>👤 Numaram:</small><b id="numara">...</b></div><div class="kart"><small>👛 Bakiye:</small><b id="bakiye">...</b></div></div><div class="ara"><input id="ara" placeholder="🔍 Sohbetlerde ara..."></div><h3>Sohbetlerim</h3><div id="liste"><p style="margin:16px">Yükleniyor...</p></div><div class="menu"><a href="ara.html"><span>🔍</span>Kullanıcı Ara</a><a href="cuzdan.html"><span>👛</span>Cüzdanım</a><a href="profil.html"><span>👤</span>Profilim</a><a href="ayarlar.html"><span>⚙️</span>Ayarlar</a><a href="yardim.html"><span>❓</span>Yardım</a></div><script>
-fbHazir.then(()=>auth.onAuthStateChanged(async u=>{if(!u){location.href='index.html';return}let ben=await db.collection('kullanicilar').doc(u.uid).get();if(ben.exists){numara.textContent=ben.data().numara;bakiye.textContent=(ben.data().bakiye||0).toFixed(2)+' TL'}db.collection('sohbetler').where('kisiler','array-contains',u.uid).onSnapshot(async s=>{liste.innerHTML=s.empty?'<p style="margin:16px">Henüz sohbetin yok.</p>':'';for(let doc of s.docs){let x=doc.data(),id=x.kisiler.find(i=>i!=u.uid),k=await db.collection('kullanicilar').doc(id).get(),ad=k.exists?k.data().ad:'Kullanıcı';let a=document.createElement('a');a.className='sohbet';a.href='sohbet.html?uid='+id;a.innerHTML='<div class="avatar">'+ad[0].toUpperCase()+'</div><div><b></b><small></small></div><span class="saat">'+(x.sonZaman?new Date(x.sonZaman).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'')+'</span>';a.querySelector('b').textContent=ad;a.querySelector('small').textContent=x.sonMesaj||'';liste.appendChild(a)}})}));
-ara.oninput=()=>document.querySelectorAll('.sohbet').forEach(a=>a.style.display=a.textContent.toLowerCase().includes(ara.value.toLowerCase())?'flex':'none');
-</script></body></html>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dert Ortağı</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#fff;color:#263238;padding-bottom:78px}
+.ust{position:sticky;top:0;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #eceff1;z-index:5}
+.ust h1{font-size:23px;margin:0}
+.ustBtnlar{display:flex;gap:10px;align-items:center}
+.ikonBtn{width:42px;height:42px;border:0;border-radius:50%;background:#eceff1;font-size:19px}
+#profilBtn{width:42px;height:42px;border:0;border-radius:50%;background:#25d366;color:#fff;font-weight:bold;font-size:17px;overflow:hidden;padding:0}
+#profilBtn img{width:100%;height:100%;object-fit:cover}
+#liste{padding:10px 12px}
+.satir{display:flex;align-items:center;gap:12px;background:#eceff1;border-radius:16px;padding:12px;margin:0 0 10px;cursor:pointer}
+.avatar{width:54px;height:54px;border-radius:50%;background:#b0bec5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:bold;overflow:hidden;flex:0 0 54px}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.orta{flex:1;min-width:0}
+.isim{font-weight:bold;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.son{color:#607d8b;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.sag{text-align:right}
+.zaman{color:#78909c;font-size:12px}
+.rozet{display:inline-flex;min-width:23px;height:23px;padding:0 6px;border-radius:50%;background:#25d366;color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:bold;margin-top:5px}
+.bos{text-align:center;color:#78909c;padding:55px 25px;line-height:1.6}
+#ekleBtn{position:fixed;right:18px;bottom:92px;width:58px;height:58px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:31px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:6}
+.altMenu{position:fixed;left:0;right:0;bottom:0;height:70px;background:#fff;border-top:1px solid #eceff1;display:flex;z-index:7}
+.menu{flex:1;border:0;background:#fff;color:#78909c;font-size:12px;position:relative;padding:7px 0 5px}
+.menu .ikon{display:block;font-size:23px;line-height:1.15}
+.menu.secili{color:#16b84f;font-weight:bold}
+.menuRozet{position:absolute;top:5px;left:calc(50% + 7px);min-width:21px;height:21px;padding:0 5px;border-radius:50%;background:#25d366;color:#fff;font-size:12px;font-weight:bold;display:none;align-items:center;justify-content:center}
+#gelenArama{position:fixed;inset:0;background:#263238;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:24px}
+#gelenAvatar{width:120px;height:120px;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:bold;overflow:hidden}
+#gelenAvatar img{width:100%;height:100%;object-fit:cover}
+#gelenIsim{font-size:30px;font-weight:bold;margin-top:20px}
+#gelenTip{color:#b0bec5;margin-top:7px;font-size:17px}
+.aramaBtnlar{display:flex;gap:55px;margin-top:65px}
+.aramaBtn{width:72px;height:72px;border:0;border-radius:50%;color:#fff;font-size:31px}
+#reddetBtn{background:#e53935}
+#kabulBtn{background:#25d366}
+</style>
+</head>
+<body>
+
+<div class="ust">
+  <h1>Dert Ortağı</h1>
+  <div class="ustBtnlar">
+    <button class="ikonBtn" onclick="location.href='ara.html'">🔍</button>
+    <button id="profilBtn" onclick="location.href='profil.html'">?</button>
+  </div>
+</div>
+
+<div id="liste"><div class="bos">Yükleniyor...</div></div>
+<button id="ekleBtn" onclick="location.href='ara.html'">+</button>
+
+<div class="altMenu">
+  <button class="menu secili"><span class="ikon">💬</span>Sohbetler<span class="menuRozet" id="mesajRozet"></span></button>
+  <button class="menu" onclick="location.href='hikayeler.html'"><span class="ikon">⭕</span>Hikayeler</button>
+  <button class="menu" onclick="location.href='cuzdan.html'"><span class="ikon">👛</span>Cüzdan</button>
+  <button class="menu" onclick="location.href='aramalar.html'"><span class="ikon">📞</span>Aramalar<span class="menuRozet" id="aramaRozet"></span></button>
+</div>
+
+<div id="gelenArama">
+  <div id="gelenAvatar">?</div>
+  <div id="gelenIsim"></div>
+  <div id="gelenTip"></div>
+  <div class="aramaBtnlar">
+    <button class="aramaBtn" id="reddetBtn">📞</button>
+    <button class="aramaBtn" id="kabulBtn">📞</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
+  authDomain: "gizlisohbet-344ac.firebaseapp.com",
+  projectId: "gizlisohbet-344ac"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+let benimUid = null;
+let arkadaslar = [];
+let sohbetler = {};
+let gelenAramaId = null;
+const bekleyenAramalar = new Set();
+
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function avatarHtml(kisi){
+  const r = kisi.profilResmi || "";
+  if (r.startsWith("data:") || r.startsWith("http")) return `<img src="${esc(r)}">`;
+  if (r) return esc(r);
+  return esc((kisi.kullaniciAdi || "?").charAt(0).toLocaleUpperCase("tr"));
+}
+function zamanYaz(t){
+  if (!t || !t.toDate) return "";
+  const d = t.toDate();
+  const bugun = new Date();
+  if (d.toDateString() === bugun.toDateString())
+    return d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+  return d.toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit"});
+}
+function rozetGoster(id, sayi){
+  const el = $(id);
+  el.textContent = sayi;
+  el.style.display = sayi > 0 ? "inline-flex" : "none";
+}
+function aramaRozetiGuncelle(){
+  rozetGoster("aramaRozet", Number(localStorage.getItem("gorulmemisArama") || 0));
+}
+aramaRozetiGuncelle();
+
+function listele(){
+  const kisiler = {};
+  arkadaslar.forEach(k => kisiler[k.uid] = k);
+  Object.values(sohbetler).forEach(s => {
+    if (!kisiler[s.karsiUid]) kisiler[s.karsiUid] = {uid:s.karsiUid, kullaniciAdi:s.karsiAd || "Kullanıcı", profilResmi:""};
+  });
+  const dizi = Object.values(kisiler).sort((a,b) => {
+    const za = sohbetler[a.uid]?.sonZaman?.toMillis?.() || 0;
+    const zb = sohbetler[b.uid]?.sonZaman?.toMillis?.() || 0;
+    return zb - za;
+  });
+  let toplamOkunmamis = 0;
+  if (!dizi.length) {
+    $("liste").innerHTML = `<div class="bos">Henüz arkadaşın yok kanka.<br>Sağ alttaki <b>+</b> butonundan 12 haneli numarayla arkadaş ekle.</div>`;
+  } else {
+    $("liste").innerHTML = dizi.map(k => {
+      const s = sohbetler[k.uid];
+      const okunmamis = s?.okunmadi?.[benimUid] || 0;
+      toplamOkunmamis += okunmamis;
+      return `<div class="satir" data-uid="${esc(k.uid)}">
+        <div class="avatar">${avatarHtml(k)}</div>
+        <div class="orta">
+          <div class="isim">${esc(k.kullaniciAdi || "Kullanıcı")}</div>
+          <div class="son">${esc(s?.sonMesaj || "Sohbet başlat")}</div>
+        </div>
+        <div class="sag">
+          <div class="zaman">${zamanYaz(s?.sonZaman)}</div>
+          ${okunmamis ? `<span class="rozet">${okunmamis}</span>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll(".satir").forEach(el => {
+      el.onclick = () => location.href = "sohbet.html?uid=" + encodeURIComponent(el.dataset.uid);
+    });
+  }
+  rozetGoster("mesajRozet", toplamOkunmamis);
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.href = "index.html"; return; }
+  benimUid = user.uid;
+
+  const benimSnap = await getDoc(doc(db,"kullanicilar",benimUid));
+  const ben = benimSnap.exists() ? benimSnap.data() : {};
+  $("profilBtn").innerHTML = avatarHtml(ben);
+
+  const arkadasUidler = ben.arkadaslar || [];
+  arkadaslar = [];
+  for (const uid of arkadasUidler) {
+    const s = await getDoc(doc(db,"kullanicilar",uid));
+    if (s.exists()) arkadaslar.push({uid, ...s.data()});
+  }
+  listele();
+
+  const q = query(collection(db,"sohbetler"), where("katilimcilar","array-contains",benimUid));
+  onSnapshot(q, snap => {
+    sohbetler = {};
+    snap.forEach(d => {
+      const v = d.data();
+      const karsiUid = (v.katilimcilar || []).find(x => x !== benimUid);
+      if (karsiUid) sohbetler[karsiUid] = {...v, karsiUid};
+    });
+    listele();
+  });
+
+  const aq = query(collection(db,"aramalar"), where("arananUid","==",benimUid));
+  onSnapshot(aq, snap => {
+    let aktif = null;
+    snap.forEach(d => {
+      const v = d.data();
+      if (v.durum === "bekliyor") { bekleyenAramalar.add(d.id); aktif = {id:d.id, ...v}; }
+      if (v.durum === "iptal" && bekleyenAramalar.has(d.id)) {
+        bekleyenAramalar.delete(d.id);
+        localStorage.setItem("gorulmemisArama", Number(localStorage.getItem("gorulmemisArama") || 0) + 1);
+        aramaRozetiGuncelle();
+      }
+    });
+    if (aktif) {
+      gelenAramaId = aktif.id;
+      $("gelenIsim").textContent = aktif.arayanAd || "Bilinmeyen";
+      $("gelenTip").textContent = aktif.tip === "goruntulu" ? "📹 Görüntülü arama" : "📞 Sesli arama";
+      $("gelenAvatar").textContent = (aktif.arayanAd || "?").charAt(0).toLocaleUpperCase("tr");
+      $("gelenArama").style.display = "flex";
+      if (navigator.vibrate) navigator.vibrate([500,300,500,300,500]);
+    } else {
+      gelenAramaId = null;
+      $("gelenArama").style.display = "none";
+    }
+  });
+});
+
+$("kabulBtn").onclick = () => {
+  if (gelenAramaId) location.href = "arama.html?aramaId=" + encodeURIComponent(gelenAramaId) + "&rol=aranan";
+};
+$("reddetBtn").onclick = async () => {
+  if (!gelenAramaId) return;
+  const id = gelenAramaId;
+  gelenAramaId = null;
+  $("gelenArama").style.display = "none";
+  try { await updateDoc(doc(db,"aramalar",id), {durum:"reddedildi"}); } catch(e){}
+};
+</script>
+</body>
+</html>
