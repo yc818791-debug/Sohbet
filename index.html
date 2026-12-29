@@ -1,3 +1,21 @@
 <!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Giriş Yap</title><link rel="stylesheet" href="style.css"><script src="ortak.js"></script></head><body><div class="ust"><div class="logo">💬</div><div><b>Dert Ortağı</b><small>Dinlen, paylaş, yalnız değilsin.</small></div></div><div class="kutu"><h2>Giriş Yap</h2><input id="ad" placeholder="Kullanıcı adı"><input id="sifre" type="password" placeholder="Şifre"><button onclick="giris()">Giriş Yap</button><p id="durum"></p><p><a href="kayit.html">Hesabım yok, kayıt ol</a></p></div><script>
 async function giris(){durum.textContent='Giriliyor...';await fbHazir;try{await auth.signInWithEmailAndPassword(ad.value.trim().toLowerCase()+'@dert.local',sifre.value);location.href='anasayfa.html'}catch(e){durum.textContent='Kullanıcı adı veya şifre yanlış'}}
-</script></body></html>
+</script>
+<script type="module">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const app = getApps().length ? getApp() : initializeApp({
+  apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
+  authDomain: "gizlisohbet-344ac.firebaseapp.com",
+  projectId: "gizlisohbet-344ac"
+});
+
+const auth = getAuth(app);
+setPersistence(auth, browserLocalPersistence);
+
+onAuthStateChanged(auth, (user) => {
+  if (user) location.replace("anasayfa.html");
+});
+</script>
+</body></html>
