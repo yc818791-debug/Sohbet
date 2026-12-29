@@ -1,21 +1,188 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Giriş Yap</title><link rel="stylesheet" href="style.css"><script src="ortak.js"></script></head><body><div class="ust"><div class="logo">💬</div><div><b>Dert Ortağı</b><small>Dinlen, paylaş, yalnız değilsin.</small></div></div><div class="kutu"><h2>Giriş Yap</h2><input id="ad" placeholder="Kullanıcı adı"><input id="sifre" type="password" placeholder="Şifre"><button onclick="giris()">Giriş Yap</button><p id="durum"></p><p><a href="kayit.html">Hesabım yok, kayıt ol</a></p></div><script>
-async function giris(){durum.textContent='Giriliyor...';await fbHazir;try{await auth.signInWithEmailAndPassword(ad.value.trim().toLowerCase()+'@dert.local',sifre.value);location.href='anasayfa.html'}catch(e){durum.textContent='Kullanıcı adı veya şifre yanlış'}}
-</script>
-<script type="module">
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dert Ortağı</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#fff;color:#263238}
+#acilis{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;transition:opacity .4s}
+#acilis h1{margin:14px 0 0;font-size:30px}
+#acilis p{margin:6px 0 0;color:#78909c}
+.sayfa{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px}
+.kutu{width:100%;max-width:380px;text-align:center}
+.kutu h1{margin:12px 0 4px;font-size:30px}
+.alt{color:#78909c;margin:0 0 24px}
+input{width:100%;padding:15px;margin:7px 0;border:0;border-radius:14px;background:#eceff1;font-size:16px;outline:none}
+input:focus{box-shadow:0 0 0 2px #25d366}
+button{width:100%;padding:15px;margin:9px 0 0;border:0;border-radius:14px;background:#25d366;color:#fff;font-size:17px;font-weight:bold}
+.gecis{background:#eceff1;color:#37474f}
+#mesaj{min-height:22px;color:#d32f2f;font-weight:bold}
+.gizli{display:none}
+</style>
+</head>
+<body>
 
-const app = getApps().length ? getApp() : initializeApp({
+<div id="acilis">
+  <svg width="170" height="170" viewBox="0 0 200 200">
+    <circle cx="100" cy="100" r="92" fill="#263238"/>
+    <path d="M138 24 A40 40 0 1 0 138 96 A31 31 0 1 1 138 24" fill="#ffffff"/>
+    <circle cx="52" cy="48" r="3" fill="#fff"/>
+    <circle cx="74" cy="34" r="2.4" fill="#fff"/>
+    <circle cx="160" cy="58" r="2.6" fill="#fff"/>
+    <g transform="translate(48,88) scale(3.4)">
+      <path fill="#25d366" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+    </g>
+    <rect x="118" y="104" width="54" height="38" rx="13" fill="#25d366"/>
+    <polygon points="128,140 128,156 146,140" fill="#25d366"/>
+    <circle cx="133" cy="123" r="4" fill="#fff"/>
+    <circle cx="145" cy="123" r="4" fill="#fff"/>
+    <circle cx="157" cy="123" r="4" fill="#fff"/>
+  </svg>
+  <h1>Dert Ortağı</h1>
+  <p>Gizli sohbet</p>
+</div>
+
+<div class="sayfa">
+  <div class="kutu">
+    <h1>Dert Ortağı</h1>
+    <p class="alt">Gizli sohbet</p>
+
+    <div id="girisKutu">
+      <input id="girisAd" placeholder="Kullanıcı adı" autocomplete="username">
+      <input id="girisSifre" type="password" placeholder="Şifre" autocomplete="current-password">
+      <button id="girisBtn">Giriş Yap</button>
+      <button class="gecis" id="kayitaGit">Hesabın yok mu? Kayıt Ol</button>
+    </div>
+
+    <div id="kayitKutu" class="gizli">
+      <input id="kayitAd" placeholder="Kullanıcı adı belirle" autocomplete="username">
+      <input id="kayitSifre" type="password" placeholder="Şifre belirle (en az 6 karakter)" autocomplete="new-password">
+      <button id="kayitBtn">Kayıt Ol</button>
+      <button class="gecis" id="giriseGit">Zaten hesabın var mı? Giriş Yap</button>
+    </div>
+
+    <p id="mesaj"></p>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
   apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
   authDomain: "gizlisohbet-344ac.firebaseapp.com",
   projectId: "gizlisohbet-344ac"
-});
+};
 
+const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-setPersistence(auth, browserLocalPersistence);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
 
-onAuthStateChanged(auth, (user) => {
-  if (user) location.replace("anasayfa.html");
+let acilisBitti = false;
+let aktifKullanici = null;
+
+onAuthStateChanged(auth, user => {
+  aktifKullanici = user;
+  if (acilisBitti && user) location.href = "anasayfa.html";
 });
+
+setTimeout(() => {
+  acilisBitti = true;
+  $("acilis").style.opacity = "0";
+  setTimeout(() => $("acilis").remove(), 400);
+  if (aktifKullanici) location.href = "anasayfa.html";
+}, 1500);
+
+function temizAd(ad){
+  return ad.trim().toLocaleLowerCase("tr")
+    .replaceAll("ç","c").replaceAll("ğ","g").replaceAll("ı","i")
+    .replaceAll("ö","o").replaceAll("ş","s").replaceAll("ü","u")
+    .replace(/[^a-z0-9._-]/g,"");
+}
+function numaraUret(){
+  return String(Math.floor(100000000000 + Math.random()*900000000000));
+}
+function hataYaz(e){
+  const kod = e.code || "";
+  if (kod.includes("email-already-in-use")) return "Bu kullanıcı adı alınmış kanka.";
+  if (kod.includes("weak-password")) return "Şifre en az 6 karakter olsun.";
+  if (kod.includes("invalid-credential") || kod.includes("user-not-found") || kod.includes("wrong-password")) return "Kullanıcı adı veya şifre yanlış.";
+  if (kod.includes("network")) return "İnternet yok gibi, tekrar dene.";
+  return "Bir hata oldu: " + kod;
+}
+async function kullaniciKaydiOlustur(user, ad){
+  const ref = doc(db, "kullanicilar", user.uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) {
+    await setDoc(ref, {
+      kullaniciAdi: ad,
+      numara: numaraUret(),
+      bakiye: 0,
+      arkadaslar: [],
+      profilResmi: "",
+      arkaPlan: "",
+      olusturma: serverTimestamp()
+    });
+  }
+}
+
+$("kayitaGit").onclick = () => {
+  $("girisKutu").classList.add("gizli");
+  $("kayitKutu").classList.remove("gizli");
+  $("mesaj").textContent = "";
+};
+$("giriseGit").onclick = () => {
+  $("kayitKutu").classList.add("gizli");
+  $("girisKutu").classList.remove("gizli");
+  $("mesaj").textContent = "";
+};
+
+$("kayitBtn").onclick = async () => {
+  const ad = $("kayitAd").value.trim();
+  const sifre = $("kayitSifre").value;
+  if (!temizAd(ad) || sifre.length < 6) {
+    $("mesaj").textContent = "Kullanıcı adı yaz, şifre de en az 6 karakter olsun.";
+    return;
+  }
+  $("kayitBtn").disabled = true;
+  $("mesaj").textContent = "Hesap açılıyor...";
+  try {
+    const sonuc = await createUserWithEmailAndPassword(auth, temizAd(ad) + "@dertotagi.app", sifre);
+    await kullaniciKaydiOlustur(sonuc.user, ad);
+    location.href = "anasayfa.html";
+  } catch(e) {
+    $("mesaj").textContent = hataYaz(e);
+    $("kayitBtn").disabled = false;
+  }
+};
+
+$("girisBtn").onclick = async () => {
+  const ad = $("girisAd").value.trim();
+  const sifre = $("girisSifre").value;
+  if (!temizAd(ad) || !sifre) {
+    $("mesaj").textContent = "Kullanıcı adı ve şifreyi yaz.";
+    return;
+  }
+  $("girisBtn").disabled = true;
+  $("mesaj").textContent = "Giriş yapılıyor...";
+  const alanlar = ["dertotagi.app","dertotagi.com","gizlisohbet.com","sohbet.com","gmail.com"];
+  let sonHata = null;
+  for (const alan of alanlar) {
+    try {
+      const sonuc = await signInWithEmailAndPassword(auth, temizAd(ad) + "@" + alan, sifre);
+      await kullaniciKaydiOlustur(sonuc.user, ad);
+      location.href = "anasayfa.html";
+      return;
+    } catch(e) { sonHata = e; }
+  }
+  $("mesaj").textContent = hataYaz(sonHata);
+  $("girisBtn").disabled = false;
+};
 </script>
-</body></html>
+</body>
+</html>
