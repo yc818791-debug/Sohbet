@@ -47,6 +47,7 @@ jobs:
           izinler = [
               "android.permission.INTERNET",
               "android.permission.RECORD_AUDIO",
+              "android.permission.CAMERA",
               "android.permission.MODIFY_AUDIO_SETTINGS",
               "android.permission.POST_NOTIFICATIONS",
               "android.permission.FOREGROUND_SERVICE",
@@ -172,6 +173,9 @@ jobs:
                   if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                       izinler.add(Manifest.permission.RECORD_AUDIO);
                   }
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                      izinler.add(Manifest.permission.CAMERA);
+                  }
                   if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                       izinler.add(Manifest.permission.POST_NOTIFICATIONS);
                   }
@@ -223,6 +227,52 @@ jobs:
                           @Override
                           public void run() {
                               GelenAramaActivity.baslat(MainActivity.this, aramaId, arayan);
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void hoparlor(final boolean acik) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                                  if (am == null) return;
+                                  am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
+                                  if (Build.VERSION.SDK_INT >= 31) {
+                                      java.util.List<android.media.AudioDeviceInfo> cihazlar = am.getAvailableCommunicationDevices();
+                                      for (android.media.AudioDeviceInfo cihaz : cihazlar) {
+                                          int tur = cihaz.getType();
+                                          if ((acik && tur == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) ||
+                                              (!acik && tur == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)) {
+                                              am.setCommunicationDevice(cihaz);
+                                              break;
+                                          }
+                                      }
+                                  } else {
+                                      am.setSpeakerphoneOn(acik);
+                                  }
+                              } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void sesNormal() {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                                  if (am == null) return;
+                                  if (Build.VERSION.SDK_INT >= 31) {
+                                      am.clearCommunicationDevice();
+                                  } else {
+                                      am.setSpeakerphoneOn(false);
+                                  }
+                                  am.setMode(android.media.AudioManager.MODE_NORMAL);
+                              } catch (Exception ignored) {}
                           }
                       });
                   }
@@ -349,7 +399,7 @@ jobs:
                       i.putExtra("arayan", arayan == null ? "" : arayan);
                       i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                       PendingIntent pi = PendingIntent.getActivity(c, aramaId.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                      NotificationCompat.Builder b = new NotificationCompat.Builder(c, "gelen_arama")
+          NotificationCompat.Builder b = new NotificationCompat.Builder(c, "gelen_arama")
                               .setSmallIcon(android.R.drawable.sym_call_incoming)
                               .setContentTitle("Gelen sesli arama")
                               .setContentText("Dert Orta\u011f\u0131")
@@ -414,7 +464,7 @@ jobs:
 
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
-                    onPlanBaslat();
+                  onPlanBaslat();
                   donguBaslat();
                   return START_STICKY;
               }
@@ -777,7 +827,7 @@ jobs:
                       @Override
                       public void run() {
                           while (!kapandi) {
-                              try { Thread.sleep(2000); } catch (Exception ignored) {}
+          try { Thread.sleep(2000); } catch (Exception ignored) {}
                               if (kapandi) break;
                               try {
                                   String cevap = AramaYardimci.belgeAl(GelenAramaActivity.this, "aramalar/" + aramaId);
@@ -838,7 +888,7 @@ jobs:
       - name: Ikon ve uygulama adi
         run: |
           pip install --quiet pillow
-          python3 << 'PY'
+          python3 <<'PY'
           from PIL import Image, ImageDraw
           import glob, os, re
           logos = glob.glob("Meta_AI_*.webp") + glob.glob("icon.png")
