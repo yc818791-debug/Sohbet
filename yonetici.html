@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yönetici Paneli</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f4f6f7;color:#263238;padding-bottom:30px}
+.ust{background:#263238;color:#fff;padding:18px 16px}
+.ust h1{font-size:23px;margin:0}
+.ust small{color:#b0bec5}
+.istatistik{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:14px 12px 4px}
+.istat{background:#fff;border-radius:15px;padding:15px 8px;text-align:center}
+.istat b{display:block;font-size:23px}
+.istat small{color:#78909c}
+.sekmeler{display:flex;gap:7px;overflow-x:auto;padding:14px 12px 4px}
+.sekme{flex:0 0 auto;border:0;border-radius:20px;background:#eceff1;color:#546e7a;padding:11px 16px;font-weight:bold;font-size:14px;position:relative}
+.sekme.secili{background:#25d366;color:#fff}
+.sekmeRozet{background:#e53935;color:#fff;border-radius:50%;padding:1px 7px;font-size:12px;margin-left:5px;display:none}
+.bolum{display:none;padding:14px 12px}
+.bolum.acik{display:block}
+#aramaInput{width:100%;padding:14px;border:0;border-radius:14px;background:#fff;font-size:16px;outline:none;margin-bottom:12px}
+.kart{background:#fff;border-radius:16px;padding:14px;margin-bottom:11px}
+.satir{display:flex;align-items:center;gap:12px}
+.avatar{width:56px;height:56px;border-radius:50%;background:#b0bec5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;overflow:hidden;flex:0 0 56px}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.orta{flex:1;min-width:0}
+.isim{font-weight:bold;font-size:17px}
+.altYazi{color:#607d8b;font-size:13px;margin-top:3px;word-break:break-all}
+.bakiyeYazi{font-weight:bold;color:#128c4a;font-size:17px}
+.bakiyeSatir{display:flex;gap:8px;margin-top:12px}
+.bakiyeSatir input{flex:1;padding:12px;border:0;border-radius:12px;background:#eceff1;font-size:16px;text-align:center;outline:none;min-width:0}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:bold;font-size:15px;color:#fff}
+.yesil{background:#25d366}
+.kirmizi{background:#e53935}
+.gri{background:#78909c}
+.dekontResim{width:100%;border-radius:13px;margin-top:11px;cursor:pointer}
+.durum{display:inline-block;padding:4px 11px;border-radius:14px;font-size:13px;font-weight:bold;color:#fff}
+.bekliyor{background:#fb8c00}
+.onaylandi{background:#25d366}
+.reddedildi{background:#e53935}
+.btnSatir{display:flex;gap:9px;margin-top:12px}
+.btnSatir .btn{flex:1}
+.izgara{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hikayeKart{border-radius:16px;overflow:hidden;background:#263238;color:#fff;position:relative;min-height:180px}
+.hikayeKart img{width:100%;height:180px;object-fit:cover;display:block;cursor:pointer}
+.hikayeKart .yaziKart{height:180px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;font-weight:bold;background:#128c4a;cursor:pointer}
+.hikayeKart .alt{position:absolute;left:0;right:0;bottom:0;padding:20px 10px 9px;background:linear-gradient(transparent,rgba(0,0,0,.7));font-size:13px}
+.hikayeSil{position:absolute;top:8px;right:8px;border:0;border-radius:10px;background:#e53935;color:#fff;padding:8px 11px;font-weight:bold;z-index:2}
+input.alan{width:100%;padding:15px;margin-top:10px;border:0;border-radius:14px;background:#fff;font-size:16px;outline:none}
+#ibanKaydet{width:100%;padding:16px;margin-top:13px;border:0;border-radius:14px;background:#25d366;color:#fff;font-size:17px;font-weight:bold}
+#mesaj{text-align:center;font-weight:bold;min-height:24px;color:#16b84f}
+.bos{text-align:center;color:#78909c;padding:42px 22px;line-height:1.6}
+#engelli{display:none;text-align:center;padding:80px 28px;line-height:1.7}
+#izleyici{position:fixed;inset:0;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+#izleyici img{max-width:100%;max-height:100%;border-radius:14px}
+#izleyiciYazi{color:#fff;font-size:26px;font-weight:bold;text-align:center}
+h3{margin:6px 2px 12px}
+.kullaniciUst{cursor:pointer}
+.bakiyeAlan{display:flex;flex-direction:column;align-items:center;gap:5px;flex:0 0 auto}
+.aktifNokta{width:14px;height:14px;border-radius:50%;background:#e53935;border:2px solid #fff;box-shadow:0 0 0 1px #cfd8dc}
+.aktifNokta.aktif{background:#25d366}
+.engelliRozet{display:inline-block;background:#e53935;color:#fff;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:bold;margin-left:7px;vertical-align:2px}
+#sifreEkran{display:none;text-align:center;padding:70px 26px}
+#sifreEkran .kutu{background:#fff;border-radius:20px;padding:28px 20px;max-width:380px;margin:0 auto}
+#sifreInput{width:100%;padding:15px;border:0;border-radius:14px;background:#eceff1;font-size:18px;text-align:center;outline:none;margin:14px 0 12px}
+#sifreBtn{width:100%;padding:16px;border:0;border-radius:14px;background:#25d366;color:#fff;font-size:17px;font-weight:bold}
+#sifreMesaj{color:#d32f2f;font-weight:bold;min-height:22px}
+textarea.alan{width:100%;padding:15px;border:0;border-radius:14px;background:#fff;font-size:16px;outline:none;min-height:110px;resize:vertical}
+.fiyatSatir{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:11px 13px;margin-bottom:9px}
+.fiyatSatir label{flex:1;font-weight:bold;font-size:15px}
+.fiyatSatir input{width:105px;padding:11px;border:0;border-radius:11px;background:#eceff1;font-size:16px;text-align:center;outline:none}
+.tamBtn{width:100%;padding:16px;margin-top:6px;border:0;border-radius:14px;background:#25d366;color:#fff;font-size:17px;font-weight:bold}
+.destekYazi{margin-top:9px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.yeniRozet{display:inline-block;background:#fb8c00;color:#fff;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:bold;margin-left:7px}
+</style>
+</head>
+<body>
+
+<div id="engelli">
+  <h2>⛔ Bu sayfa sadece yöneticiye özel</h2>
+  <p>Yönetici hesabınla giriş yap kanka.</p>
+  <button class="btn yesil" onclick="location.href='index.html'">Giriş Yap</button>
+</div>
+
+<div id="sifreEkran">
+  <div class="kutu">
+    <h2>🔐 Yönetici Şifresi</h2>
+    <p id="sifreYazi">Panele girmek için şifreni yaz kanka.</p>
+    <input id="sifreInput" type="password" placeholder="Şifre" autocomplete="current-password">
+    <button id="sifreBtn">Panele Gir</button>
+    <p id="sifreMesaj"></p>
+  </div>
+</div>
+
+<div id="panel" style="display:none">
+  <div class="ust">
+    <h1>👑 Yönetici Paneli</h1>
+    <small>Dert Ortağı yönetim</small>
+  </div>
+
+  <div class="istatistik">
+    <div class="istat"><b id="istKullanici">0</b><small>Kullanıcı</small></div>
+    <div class="istat"><b id="istBekleyen">0</b><small>Bekleyen Dekont</small></div>
+    <div class="istat"><b id="istBakiye">₺0</b><small>Toplam Bakiye</small></div>
+  </div>
+
+  <div class="sekmeler">
+    <button class="sekme secili" data-tab="kullanicilar">Kullanıcılar</button>
+    <button class="sekme" data-tab="dekontlar">Dekontlar<span class="sekmeRozet" id="dekontRozet"></span></button>
+    <button class="sekme" data-tab="hikayeler">Hikayeler</button>
+    <button class="sekme" data-tab="sohbetler">Sohbetler</button>
+    <button class="sekme" data-tab="destek">Destek<span class="sekmeRozet" id="destekRozet"></span></button>
+    <button class="sekme" data-tab="duyuru">Duyuru</button>
+    <button class="sekme" data-tab="fiyatlar">Fiyatlar</button>
+    <button class="sekme" data-tab="iban">IBAN</button>
+  </div>
+
+  <div class="bolum acik" id="tab-kullanicilar">
+    <input id="aramaInput" placeholder="İsim veya numara ara...">
+    <div id="kullaniciListe"><div class="bos">Yükleniyor...</div></div>
+  </div>
+
+  <div class="bolum" id="tab-dekontlar">
+    <div id="dekontListe"><div class="bos">Yükleniyor...</div></div>
+  </div>
+
+  <div class="bolum" id="tab-hikayeler">
+    <div id="hikayeListe"><div class="bos">Yükleniyor...</div></div>
+  </div>
+
+  <div class="bolum" id="tab-sohbetler">
+    <h3>Aktif Aramalar</h3>
+    <div id="aramaListe"><div class="bos">Aktif arama yok.</div></div>
+    <h3>Kim Kiminle Konuşmuş</h3>
+    <div id="sohbetListe"><div class="bos">Yükleniyor...</div></div>
+  </div>
+
+  <div class="bolum" id="tab-destek">
+    <h3>Destek Yazıları</h3>
+    <div id="destekListe"><div class="bos">Yükleniyor...</div></div>
+  </div>
+
+  <div class="bolum" id="tab-duyuru">
+    <h3>Duyuru</h3>
+    <p class="altYazi" id="duyuruDurum">Duyuru ana sayfada herkese görünür.</p>
+    <textarea class="alan" id="duyuruInput" placeholder="Duyuruyu yaz kanka..."></textarea>
+    <div class="btnSatir">
+      <button class="btn yesil" id="duyuruYayinla">📢 Yayınla</button>
+      <button class="btn kirmizi" id="duyuruKaldir">Kaldır</button>
+    </div>
+    <p id="duyuruMesaj" style="text-align:center;font-weight:bold;color:#16b84f"></p>
+  </div>
+
+  <div class="bolum" id="tab-fiyatlar">
+    <h3>Fiyatlar</h3>
+    <div class="fiyatSatir"><label>Mesaj: her 50 kelime (₺)</label><input inputmode="numeric" data-fiyat="mesaj50" value="10"></div>
+    <div class="fiyatSatir"><label>Resim gönderme (₺)</label><input inputmode="numeric" data-fiyat="resim" value="1"></div>
+    <div class="fiyatSatir"><label>Sesli mesaj: her 10 saniye (₺)</label><input inputmode="numeric" data-fiyat="ses10sn" value="1"></div>
+    <div class="fiyatSatir"><label>Konum paylaşma (₺)</label><input inputmode="numeric" data-fiyat="konum" value="20"></div>
+    <div class="fiyatSatir"><label>Sesli arama dakikası (₺)</label><input inputmode="numeric" data-fiyat="sesliDakika" value="6"></div>
+    <div class="fiyatSatir"><label>Görüntülü arama dakikası (₺)</label><input inputmode="numeric" data-fiyat="goruntuluDakika" value="12"></div>
+    <div class="fiyatSatir"><label>Mesaj paketi günlük (₺)</label><input inputmode="numeric" data-fiyat="mesajGunluk" value="100"></div>
+    <div class="fiyatSatir"><label>Mesaj paketi haftalık (₺)</label><input inputmode="numeric" data-fiyat="mesajHaftalik" value="500"></div>
+    <div class="fiyatSatir"><label>Arama paketi günlük (₺)</label><input inputmode="numeric" data-fiyat="aramaGunluk" value="150"></div>
+    <div class="fiyatSatir"><label>Arama paketi haftalık (₺)</label><input inputmode="numeric" data-fiyat="aramaHaftalik" value="700"></div>
+    <div class="fiyatSatir"><label>Hepsi sınırsız günlük (₺)</label><input inputmode="numeric" data-fiyat="hepsiGunluk" value="200"></div>
+    <div class="fiyatSatir"><label>Hepsi sınırsız haftalık (₺)</label><input inputmode="numeric" data-fiyat="hepsiHaftalik" value="1000"></div>
+    <button class="tamBtn" id="fiyatKaydet">Fiyatları Kaydet</button>
+    <p id="fiyatMesaj" style="text-align:center;font-weight:bold;color:#16b84f"></p>
+  </div>
+
+  <div class="bolum" id="tab-iban">
+    <h3>Ödeme Bilgileri</h3>
+    <input class="alan" id="hesapSahibiInput" placeholder="Hesap sahibi isim soyisim">
+    <input class="alan" id="ibanInput" placeholder="IBAN (TR...)">
+    <button id="ibanKaydet">Kaydet</button>
+    <p id="mesaj"></p>
+  </div>
+</div>
+
+<div id="izleyici" onclick="this.style.display='none'"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, increment, serverTimestamp, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
+  authDomain: "gizlisohbet-344ac.firebaseapp.com",
+  projectId: "gizlisohbet-344ac"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+let benimUid = null;
+let kullanicilar = [];
+let kullaniciMap = {};
+let dekontlar = [];
+let hikayeler = [];
+let sohbetler = [];
+let aramalar = [];
+let destekler = [];
+let panelBasladi = false;
+let sifreModu = "gir";
+
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function adAl(k){ return k?.kullaniciAdi || k?.ad || k?.isim || k?.kullanici || "Kullanıcı"; }
+function avatarHtml(k){
+  const r = k?.profilResmi || "";
+  if (r.startsWith("data:") || r.startsWith("http")) return `<img src="${esc(r)}">`;
+  if (r) return esc(r);
+  return esc(adAl(k).charAt(0).toLocaleUpperCase("tr"));
+}
+function tarihYaz(z){
+  if (!z) return "";
+  const t = z.toDate ? z.toDate() : new Date(z);
+  return t.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+}
+function zamanDeger(z){
+  if (!z) return 0;
+  return z.toDate ? z.toDate().getTime() : new Date(z).getTime();
+}
+
+document.querySelectorAll(".sekme").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".sekme").forEach(b => b.classList.remove("secili"));
+    document.querySelectorAll(".bolum").forEach(b => b.classList.remove("acik"));
+    btn.classList.add("secili");
+    $("tab-" + btn.dataset.tab).classList.add("acik");
+  };
+});
+
+function aktifMi(k){
+  const z = zamanDeger(k?.sonAktif);
+  return !!z && Date.now() - z < 120000;
+}
+function istatistik(){
+  $("istKullanici").textContent = kullanicilar.length;
+  const bekleyen = dekontlar.filter(d => d.durum === "bekliyor").length;
+  $("istBekleyen").textContent = bekleyen;
+  $("dekontRozet").textContent = bekleyen;
+  $("dekontRozet").style.display = bekleyen > 0 ? "inline-block" : "none";
+  const toplam = kullanicilar.reduce((t,k) => t + Number(k.bakiye || 0), 0);
+  $("istBakiye").textContent = "₺" + toplam.toLocaleString("tr-TR");
+}
+
+function kullanicilariCiz(){
+  const ara = $("aramaInput").value.trim().toLocaleLowerCase("tr");
+  const liste = kullanicilar.filter(k =>
+    !ara || adAl(k).toLocaleLowerCase("tr").includes(ara) || String(k.numara || "").includes(ara)
+  );
+  if (!liste.length) {
+    $("kullaniciListe").innerHTML = `<div class="bos">Kullanıcı bulunamadı.</div>`;
+    return;
+  }
+  $("kullaniciListe").innerHTML = liste.map(k => `
+    <div class="kart">
+      <div class="satir kullaniciUst" data-profil="${esc(k.uid)}">
+        <div class="avatar">${avatarHtml(k)}</div>
+        <div class="orta">
+          <div class="isim">${esc(adAl(k))}${k.uid === benimUid ? " (Sen)" : ""}${k.engelli ? `<span class="engelliRozet">🚫 Engelli</span>` : ""}</div>
+          <div class="altYazi">Numara: ${esc(k.numara || "-")} • Arkadaş: ${(k.arkadaslar || []).length}</div>
+        </div>
+        <div class="bakiyeAlan">
+          <span class="aktifNokta ${aktifMi(k) ? "aktif" : ""}" data-aktif-nokta="${esc(k.uid)}" title="${aktifMi(k) ? "Aktif" : "Aktif değil"}"></span>
+          <div class="bakiyeYazi">₺${Number(k.bakiye || 0).toLocaleString("tr-TR")}</div>
+        </div>
+      </div>
+      <div class="bakiyeSatir">
+        <input inputmode="numeric" placeholder="Tutar" id="tutar-${esc(k.uid)}">
+        <button class="btn yesil" data-ekle="${esc(k.uid)}">+ Ekle</button>
+        <button class="btn kirmizi" data-cikar="${esc(k.uid)}">- Çıkar</button>
+      </div>
+      ${k.uid !== benimUid ? `
+      <div class="btnSatir">
+        <button class="btn gri" data-engelle="${esc(k.uid)}">${k.engelli ? "✅ Engeli Kaldır" : "🚫 Engelle"}</button>
+        <button class="btn kirmizi" data-hesap-sil="${esc(k.uid)}">🗑️ Hesabı Sil</button>
+      </div>` : ""}
+    </div>`).join("");
+  document.querySelectorAll("[data-profil]").forEach(el => el.onclick = () => {
+    location.href = "profil.html?uid=" + encodeURIComponent(el.dataset.profil);
+  });
+  document.querySelectorAll("[data-ekle]").forEach(b => b.onclick = () => bakiyeDegistir(b.dataset.ekle, 1));
+  document.querySelectorAll("[data-cikar]").forEach(b => b.onclick = () => bakiyeDegistir(b.dataset.cikar, -1));
+  document.querySelectorAll("[data-engelle]").forEach(b => b.onclick = () => engelleDegistir(b.dataset.engelle, b));
+  document.querySelectorAll("[data-hesap-sil]").forEach(b => b.onclick = () => hesabiSil(b.dataset.hesapSil, b));
+}
+$("aramaInput").addEventListener("input", kullanicilariCiz);
+
+async function engelleDegistir(uid, btn){
+  const k = kullaniciMap[uid];
+  if (!k) return;
+  const yeni = !k.engelli;
+  if (!confirm(adAl(k) + (yeni ? " engellensin mi kanka? Hesabı silinmez ama uygulamayı kullanamaz." : " engeli kalksın mı kanka?"))) return;
+  btn.disabled = true;
+  try { await updateDoc(doc(db,"kullanicilar",uid), {engelli: yeni}); }
+  catch(e){ alert("Olmadı kanka, tekrar dene."); btn.disabled = false; }
+}
+
+async function hesabiSil(uid, btn){
+  const k = kullaniciMap[uid];
+  if (!k || uid === benimUid) return;
+  if (!confirm(adAl(k) + " hesabı komple silinsin mi kanka? Profili, numarası, bakiyesi ve hikayeleri gidecek.")) return;
+  if (!confirm("Son kez soruyorum, geri dönüşü yok. Silinsin mi?")) return;
+  btn.disabled = true;
+  btn.textContent = "Siliniyor...";
+  try {
+    await setDoc(doc(db,"silinenler",uid), {ad: adAl(k), zaman: serverTimestamp()});
+    for (const koleksiyon of ["hikayeler","odemeTalepleri","destek"]) {
+      const s = await getDocs(query(collection(db,koleksiyon), where("uid","==",uid)));
+      for (const d of s.docs) await deleteDoc(d.ref);
+    }
+    for (const diger of kullanicilar) {
+      if (diger.uid !== uid && (diger.arkadaslar || []).includes(uid)) {
+        await updateDoc(doc(db,"kullanicilar",diger.uid), {arkadaslar: arrayRemove(uid)});
+      }
+    }
+    const gs = await getDocs(query(collection(db,"sohbetler"), where("katilimcilar","array-contains",uid)));
+    for (const d of gs.docs) {
+      if (d.data().tip === "grup") {
+        await updateDoc(d.ref, {katilimcilar: arrayRemove(uid), yoneticiler: arrayRemove(uid)});
+      }
+    }
+    await deleteDoc(doc(db,"kullanicilar",uid));
+    alert(adAl(k) + " hesabı silindi kanka.");
+  } catch(e){
+    alert("Silinemedi kanka, tekrar dene.");
+    btn.disabled = false;
+    btn.textContent = "🗑️ Hesabı Sil";
+  }
+}
+
+async function bakiyeDegistir(uid, yon){
+  const input = $("tutar-" + uid);
+  const tutar = Number(String(input.value).replace(/\D/g,""));
+  if (!tutar) { input.focus(); return; }
+  const k = kullaniciMap[uid];
+  try {
+    if (yon < 0 && tutar >= Number(k?.bakiye || 0)) {
+      await updateDoc(doc(db,"kullanicilar",uid), {bakiye: 0});
+    } else {
+      await updateDoc(doc(db,"kullanicilar",uid), {bakiye: increment(yon * tutar)});
+    }
+    input.value = "";
+  } catch(e) { alert("Olmadı kanka, tekrar dene."); }
+}
+
+function dekontlariCiz(){
+  if (!dekontlar.length) {
+    $("dekontListe").innerHTML = `<div class="bos">Henüz dekont yok.</div>`;
+    return;
+  }
+  $("dekontListe").innerHTML = dekontlar.map(d => `
+    <div class="kart">
+      <div class="satir">
+        <div class="orta">
+          <div class="isim">${esc(d.kullaniciAdi || adAl(kullaniciMap[d.uid]))}</div>
+          <div class="altYazi">Gönderen: ${esc(d.gonderenAdSoyad || "-")}<br>${esc(tarihYaz(d.zaman))}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="bakiyeYazi">₺${Number(d.tutar || 0).toLocaleString("tr-TR")}</div>
+          <span class="durum ${esc(d.durum || "bekliyor")}">${esc(d.durum || "bekliyor")}</span>
+        </div>
+      </div>
+      ${d.dekont ? `<img class="dekontResim" src="${esc(d.dekont)}" data-buyut="${esc(d.id)}">` : ""}
+      ${d.durum === "bekliyor" ? `
+      <div class="btnSatir">
+        <button class="btn yesil" data-onayla="${esc(d.id)}">✓ Onayla, Bakiyeye Ekle</button>
+        <button class="btn kirmizi" data-reddet="${esc(d.id)}">Reddet</button>
+      </div>` : ""}
+    </div>`).join("");
+  document.querySelectorAll("[data-buyut]").forEach(img => {
+    img.onclick = () => {
+      $("izleyici").innerHTML = `<img src="${img.src}">`;
+      $("izleyici").style.display = "flex";
+    };
+  });
+  document.querySelectorAll("[data-onayla]").forEach(b => b.onclick = () => dekontOnayla(b.dataset.onayla, b));
+  document.querySelectorAll("[data-reddet]").forEach(b => b.onclick = () => dekontReddet(b.dataset.reddet, b));
+}
+
+async function dekontOnayla(id, btn){
+  const d = dekontlar.find(x => x.id === id);
+  if (!d || d.durum !== "bekliyor") return;
+  btn.disabled = true;
+  try {
+    await updateDoc(doc(db,"kullanicilar",d.uid), {bakiye: increment(Number(d.tutar || 0))});
+    await updateDoc(doc(db,"odemeTalepleri",id), {durum:"onaylandi", onayZamani: serverTimestamp()});
+  } catch(e) { alert("Onaylanamadı kanka."); btn.disabled = false; }
+}
+async function dekontReddet(id, btn){
+  btn.disabled = true;
+  try {
+    await updateDoc(doc(db,"odemeTalepleri",id), {durum:"reddedildi"});
+  } catch(e) { alert("Olmadı kanka."); btn.disabled = false; }
+}
+
+function hikayeleriCiz(){
+  const simdi = Date.now();
+  const aktif = hikayeler.filter(h => !h.bitis || h.bitis > simdi);
+  if (!aktif.length) {
+    $("hikayeListe").innerHTML = `<div class="bos">Aktif hikaye yok.</div>`;
+    return;
+  }
+  $("hikayeListe").innerHTML = `<div class="izgara">` + aktif.map(h => `
+    <div class="hikayeKart">
+      <button class="hikayeSil" data-hikaye-sil="${esc(h.id)}">Sil</button>
+      ${h.resim ? `<img src="${esc(h.resim)}" data-hikaye-ac="${esc(h.id)}">` : `<div class="yaziKart" data-hikaye-ac="${esc(h.id)}">${esc(h.yazi || "")}</div>`}
+      <div class="alt"><b>${esc(adAl(h))}</b><br>${esc(tarihYaz(h.zaman))}</div>
+    </div>`).join("") + `</div>`;
+  document.querySelectorAll("[data-hikaye-sil]").forEach(b => {
+    b.onclick = async () => { try { await deleteDoc(doc(db,"hikayeler",b.dataset.hikayeSil)); } catch(e){} };
+  });
+  document.querySelectorAll("[data-hikaye-ac]").forEach(el => {
+    el.onclick = () => {
+      const h = hikayeler.find(x => x.id === el.dataset.hikayeAc);
+      if (!h) return;
+      $("izleyici").innerHTML = h.resim ? `<img src="${esc(h.resim)}">` : `<div id="izleyiciYazi">${esc(h.yazi || "")}</div>`;
+      $("izleyici").style.display = "flex";
+    };
+  });
+}
+
+function sohbetleriCiz(){
+  if (!aramalar.length) {
+    $("aramaListe").innerHTML = `<div class="bos">Aktif arama yok.</div>`;
+  } else {
+    $("aramaListe").innerHTML = aramalar.map(a => `
+      <div class="kart">
+        <div class="isim">${a.tip === "goruntulu" ? "📹" : "📞"} ${esc(a.arayanAd || adAl(kullaniciMap[a.arayanUid]))} → ${esc(adAl(kullaniciMap[a.arananUid]))}</div>
+        <div class="altYazi">Durum: ${esc(a.durum || "-")} • ${esc(tarihYaz(a.zaman))}</div>
+      </div>`).join("");
+  }
+  if (!sohbetler.length) {
+    $("sohbetListe").innerHTML = `<div class="bos">Henüz sohbet yok.</div>`;
+    return;
+  }
+  $("sohbetListe").innerHTML = sohbetler.map(s => {
+    const isimler = (s.katilimcilar || []).map(uid => adAl(kullaniciMap[uid])).join(" ↔ ");
+    const zaman = s.sonMesajZamani || s.guncellenme || s.zaman;
+    return `
+    <div class="kart">
+      <div class="isim">💬 ${esc(isimler)}</div>
+      <div class="altYazi">Son mesaj: ${esc(tarihYaz(zaman) || "-")}</div>
+    </div>`;
+  }).join("");
+}
+
+function destekleriCiz(){
+  const okunmamis = destekler.filter(d => !d.okundu).length;
+  $("destekRozet").textContent = okunmamis;
+  $("destekRozet").style.display = okunmamis > 0 ? "inline-block" : "none";
+  if (!destekler.length) {
+    $("destekListe").innerHTML = `<div class="bos">Henüz destek yazısı yok.</div>`;
+    return;
+  }
+  $("destekListe").innerHTML = destekler.map(d => `
+    <div class="kart">
+      <div class="isim kullaniciUst" data-profil="${esc(d.uid || "")}">${esc(d.ad || adAl(kullaniciMap[d.uid]))}${d.okundu ? "" : `<span class="yeniRozet">Yeni</span>`}</div>
+      <div class="altYazi">${esc(tarihYaz(d.zaman))}</div>
+      <div class="destekYazi">${esc(d.yazi || "")}</div>
+      <div class="btnSatir">
+        ${d.okundu ? "" : `<button class="btn yesil" data-destek-okundu="${esc(d.id)}">✓ Okundu</button>`}
+        <button class="btn kirmizi" data-destek-sil="${esc(d.id)}">Sil</button>
+      </div>
+    </div>`).join("");
+  document.querySelectorAll("#destekListe [data-profil]").forEach(el => el.onclick = () => {
+    if (el.dataset.profil) location.href = "profil.html?uid=" + encodeURIComponent(el.dataset.profil);
+  });
+  document.querySelectorAll("[data-destek-okundu]").forEach(b => b.onclick = async () => {
+    try { await updateDoc(doc(db,"destek",b.dataset.destekOkundu), {okundu:true}); } catch(e){}
+  });
+  document.querySelectorAll("[data-destek-sil]").forEach(b => b.onclick = async () => {
+    if (!confirm("Bu destek yazısı silinsin mi kanka?")) return;
+    try { await deleteDoc(doc(db,"destek",b.dataset.destekSil)); } catch(e){}
+  });
+}
+
+$("duyuruYayinla").onclick = async () => {
+  const yazi = $("duyuruInput").value.trim();
+  if (!yazi) { $("duyuruMesaj").style.color = "#d32f2f"; $("duyuruMesaj").textContent = "Duyuruyu yaz kanka."; return; }
+  try {
+    await setDoc(doc(db,"ayarlar","duyuru"), {yazi: yazi, aktif: true, zaman: Date.now()}, {merge:true});
+    $("duyuruMesaj").style.color = "#16b84f";
+    $("duyuruMesaj").textContent = "Yayınlandı ✓ Ana sayfada görünüyor.";
+  } catch(e){ $("duyuruMesaj").style.color = "#d32f2f"; $("duyuruMesaj").textContent = "Yayınlanamadı, tekrar dene."; }
+};
+$("duyuruKaldir").onclick = async () => {
+  try {
+    await setDoc(doc(db,"ayarlar","duyuru"), {aktif: false}, {merge:true});
+    $("duyuruMesaj").style.color = "#16b84f";
+    $("duyuruMesaj").textContent = "Duyuru kaldırıldı.";
+  } catch(e){ $("duyuruMesaj").style.color = "#d32f2f"; $("duyuruMesaj").textContent = "Kaldırılamadı, tekrar dene."; }
+};
+
+$("fiyatKaydet").onclick = async () => {
+  const fiyatlar = {};
+  let hata = false;
+  document.querySelectorAll("[data-fiyat]").forEach(inp => {
+    const v = Number(String(inp.value).replace(/[^0-9.]/g,""));
+    if (!Number.isFinite(v) || v < 0) hata = true;
+    fiyatlar[inp.dataset.fiyat] = v;
+  });
+  if (hata) { $("fiyatMesaj").style.color = "#d32f2f"; $("fiyatMesaj").textContent = "Fiyatlara sadece sayı yaz kanka."; return; }
+  try {
+    await setDoc(doc(db,"ayarlar","fiyatlar"), fiyatlar, {merge:true});
+    $("fiyatMesaj").style.color = "#16b84f";
+    $("fiyatMesaj").textContent = "Kaydedildi ✓ Fiyatlar her yerde değişti.";
+  } catch(e){ $("fiyatMesaj").style.color = "#d32f2f"; $("fiyatMesaj").textContent = "Kaydedilemedi, tekrar dene."; }
+};
+
+async function sifreHashAl(sifre){
+  const veri = new TextEncoder().encode("dert-ortagi-panel:" + sifre);
+  const ozet = await crypto.subtle.digest("SHA-256", veri);
+  return [...new Uint8Array(ozet)].map(b => b.toString(16).padStart(2,"0")).join("");
+}
+async function sifreEkraniAc(){
+  $("sifreEkran").style.display = "block";
+  try {
+    const snap = await getDoc(doc(db,"ayarlar","panel"));
+    if (!snap.exists() || !snap.data().sifreHash) {
+      sifreModu = "olustur";
+      $("sifreYazi").textContent = "İlk giriş kanka, panel şifreni şimdi belirle. Sonraki girişlerde bu şifreyi soracak.";
+      $("sifreBtn").textContent = "Şifreyi Belirle ve Gir";
+    }
+  } catch(e){}
+  $("sifreInput").focus();
+}
+$("sifreBtn").onclick = async () => {
+  const sifre = $("sifreInput").value;
+  if (sifre.length < 4) { $("sifreMesaj").textContent = "Şifre en az 4 karakter olsun kanka."; return; }
+  $("sifreBtn").disabled = true;
+  try {
+    const hash = await sifreHashAl(sifre);
+    if (sifreModu === "olustur") {
+      await setDoc(doc(db,"ayarlar","panel"), {sifreHash: hash, sahipUid: benimUid}, {merge:true});
+    } else {
+      const snap = await getDoc(doc(db,"ayarlar","panel"));
+      if (!snap.exists() || snap.data().sifreHash !== hash) {
+        $("sifreMesaj").textContent = "Şifre yanlış kanka.";
+        $("sifreBtn").disabled = false;
+        return;
+      }
+    }
+    $("sifreEkran").style.display = "none";
+    baslatPanel();
+  } catch(e){
+    $("sifreMesaj").textContent = "Olmadı kanka, tekrar dene.";
+    $("sifreBtn").disabled = false;
+  }
+};
+$("sifreInput").addEventListener("keydown", e => { if (e.key === "Enter") $("sifreBtn").click(); });
+
+$("ibanKaydet").onclick = async () => {
+  const isim = $("hesapSahibiInput").value.trim();
+  const iban = $("ibanInput").value.replace(/\s/g,"").toLocaleUpperCase("tr");
+  $("mesaj").style.color = "#d32f2f";
+  if (isim.length < 5) { $("mesaj").textContent = "İsim soyisim yaz kanka."; return; }
+  if (!/^TR\d{24}$/.test(iban)) { $("mesaj").textContent = "IBAN hatalı, TR ile başlayıp 26 karakter olmalı."; return; }
+  try {
+    await setDoc(doc(db,"ayarlar","odeme"), {iban: iban, hesapSahibi: isim, sahipUid: benimUid}, {merge:true});
+    $("mesaj").style.color = "#16b84f";
+    $("mesaj").textContent = "Kaydedildi ✓ Cüzdanda anında değişti.";
+  } catch(e) { $("mesaj").textContent = "Kaydedilemedi, tekrar dene."; }
+};
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.href = "index.html"; return; }
+  benimUid = user.uid;
+
+  const ayarSnap = await getDoc(doc(db,"ayarlar","odeme"));
+  if (ayarSnap.exists() && ayarSnap.data().sahipUid && ayarSnap.data().sahipUid !== benimUid) {
+    $("engelli").style.display = "block";
+    return;
+  }
+  if (!ayarSnap.exists()) {
+    await setDoc(doc(db,"ayarlar","odeme"), {
+      iban: "TR310006701000000025039314",
+      hesapSahibi: "Ramazan Yıldırım",
+      sahipUid: benimUid
+    });
+  }
+  sifreEkraniAc();
+});
+
+function baslatPanel(){
+  if (panelBasladi) return;
+  panelBasladi = true;
+  $("panel").style.display = "block";
+
+  setInterval(() => {
+    document.querySelectorAll("[data-aktif-nokta]").forEach(el => {
+      el.classList.toggle("aktif", aktifMi(kullaniciMap[el.dataset.aktifNokta]));
+    });
+  }, 30000);
+
+  onSnapshot(doc(db,"ayarlar","odeme"), snap => {
+    if (!snap.exists()) return;
+    const v = snap.data();
+    if (document.activeElement !== $("ibanInput")) $("ibanInput").value = v.iban || "";
+    if (document.activeElement !== $("hesapSahibiInput")) $("hesapSahibiInput").value = v.hesapSahibi || "";
+  });
+
+  onSnapshot(collection(db,"kullanicilar"), s => {
+    kullanicilar = [];
+    kullaniciMap = {};
+    s.forEach(d => {
+      const k = {uid:d.id, ...d.data()};
+      kullanicilar.push(k);
+      kullaniciMap[d.id] = k;
+    });
+    kullanicilar.sort((a,b) => adAl(a).localeCompare(adAl(b),"tr"));
+    kullanicilariCiz();
+    sohbetleriCiz();
+    istatistik();
+  });
+
+  onSnapshot(collection(db,"odemeTalepleri"), s => {
+    dekontlar = [];
+    s.forEach(d => dekontlar.push({id:d.id, ...d.data()}));
+    dekontlar.sort((a,b) => {
+      const pa = a.durum === "bekliyor" ? 0 : 1;
+      const pb = b.durum === "bekliyor" ? 0 : 1;
+      return pa - pb || zamanDeger(b.zaman) - zamanDeger(a.zaman);
+    });
+    dekontlariCiz();
+    istatistik();
+  });
+
+  onSnapshot(collection(db,"hikayeler"), s => {
+    hikayeler = [];
+    s.forEach(d => hikayeler.push({id:d.id, ...d.data()}));
+    hikayeler.sort((a,b) => zamanDeger(b.zaman) - zamanDeger(a.zaman));
+    hikayeleriCiz();
+  });
+
+  onSnapshot(collection(db,"sohbetler"), s => {
+    sohbetler = [];
+    s.forEach(d => sohbetler.push({id:d.id, ...d.data()}));
+    sohbetler.sort((a,b) => zamanDeger(b.sonMesajZamani || b.guncellenme || b.zaman) - zamanDeger(a.sonMesajZamani || a.guncellenme || a.zaman));
+    sohbetleriCiz();
+  });
+
+  onSnapshot(collection(db,"aramalar"), s => {
+    aramalar = [];
+    s.forEach(d => aramalar.push({id:d.id, ...d.data()}));
+    sohbetleriCiz();
+  });
+
+  onSnapshot(collection(db,"destek"), s => {
+    destekler = [];
+    s.forEach(d => destekler.push({id:d.id, ...d.data()}));
+    destekler.sort((a,b) => zamanDeger(b.zaman) - zamanDeger(a.zaman));
+    destekleriCiz();
+  });
+
+  onSnapshot(doc(db,"ayarlar","duyuru"), snap => {
+    const v = snap.exists() ? snap.data() : {};
+    if (document.activeElement !== $("duyuruInput")) $("duyuruInput").value = v.yazi || "";
+    $("duyuruDurum").textContent = v.aktif && v.yazi ? "Şuan yayında: " + v.yazi : "Duyuru ana sayfada herkese görünür. Şuan yayında duyuru yok.";
+  });
+
+  onSnapshot(doc(db,"ayarlar","fiyatlar"), snap => {
+    if (!snap.exists()) return;
+    const v = snap.data();
+    document.querySelectorAll("[data-fiyat]").forEach(inp => {
+      if (document.activeElement !== inp && v[inp.dataset.fiyat] !== undefined) inp.value = v[inp.dataset.fiyat];
+    });
+  });
+}
+</script>
+</body>
+</html>
