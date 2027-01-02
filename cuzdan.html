@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cüzdan</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#fff;color:#263238;padding-bottom:84px}
+.ust{position:sticky;top:0;background:#fff;padding:14px 16px;border-bottom:1px solid #eceff1;z-index:5}
+.ust h1{font-size:23px;margin:0}
+.icerik{padding:16px 12px}
+.bakiyeKutu{background:#263238;color:#fff;border-radius:20px;padding:24px;text-align:center}
+.bakiyeKutu small{color:#b0bec5;font-size:15px}
+#bakiye{font-size:42px;font-weight:bold;margin:8px 0 2px}
+.bakiyeKutu .not{color:#b0bec5;font-size:14px}
+h3{margin:26px 4px 12px}
+.paket{background:#eceff1;border-radius:18px;padding:16px;margin-bottom:12px}
+.paket h4{margin:0 0 4px;font-size:18px}
+.paket p{margin:0;color:#607d8b;font-size:14px}
+.paket.hepsi{background:#263238;color:#fff}
+.paket.hepsi p{color:#b0bec5}
+.paketDurum{font-weight:bold;color:#16b84f;margin-top:9px;font-size:14px}
+.paketDurum.yok{color:#90a4ae}
+.paketBtnlar{display:flex;gap:10px;margin-top:12px}
+.paketBtn{flex:1;border:0;border-radius:13px;background:#263238;color:#fff;padding:12px 6px;font-weight:bold;font-size:16px}
+.paketBtn small{display:block;font-weight:normal;color:#b0bec5;font-size:12px;margin-top:2px}
+.paket.hepsi .paketBtn{background:#25d366}
+.paketBtn:disabled{opacity:.5}
+.ibanKutu{background:#eceff1;border-radius:16px;padding:16px;text-align:center}
+.ibanKutu small{color:#607d8b}
+#hesapSahibi{font-size:19px;font-weight:bold;margin:5px 0}
+#iban{font-size:17px;font-weight:bold;letter-spacing:1px;word-break:break-all;margin:7px 0 12px}
+.kopyala{border:0;border-radius:11px;background:#25d366;color:#fff;padding:11px 20px;font-weight:bold;font-size:15px}
+.tutarlar{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+.tutar{padding:16px 0;border:2px solid #eceff1;border-radius:14px;background:#eceff1;font-size:16px;font-weight:bold;color:#37474f}
+.tutar.secili{border-color:#25d366;background:#e8f5e9;color:#128c4a}
+input{width:100%;padding:15px;margin-top:11px;border:0;border-radius:14px;background:#eceff1;font-size:16px;outline:none}
+input:focus{box-shadow:0 0 0 2px #25d366}
+#ozelTutar{text-align:center}
+.dekontSec{display:block;text-align:center;margin-top:11px;padding:15px;border-radius:14px;background:#eceff1;font-weight:bold;cursor:pointer}
+#dekontOnizleme{width:100%;border-radius:14px;margin-top:11px;display:none}
+#gonderBtn{width:100%;padding:16px;margin-top:13px;border:0;border-radius:14px;background:#25d366;color:#fff;font-size:18px;font-weight:bold}
+#gonderBtn:disabled{opacity:.5}
+#mesaj{text-align:center;font-weight:bold;min-height:24px;color:#16b84f}
+.altMenu{position:fixed;left:0;right:0;bottom:0;height:70px;background:#fff;border-top:1px solid #eceff1;display:flex;z-index:7}
+.menu{flex:1;border:0;background:#fff;color:#78909c;font-size:12px;position:relative;padding:8px 0 5px}
+.menu svg{width:25px;height:25px;display:block;margin:0 auto 3px}
+.menu.secili{color:#16b84f;font-weight:bold}
+.menuRozet{position:absolute;top:5px;left:calc(50% + 7px);min-width:21px;height:21px;padding:0 5px;border-radius:50%;background:#25d366;color:#fff;font-size:12px;font-weight:bold;display:none;align-items:center;justify-content:center}
+#gelenArama{position:fixed;inset:0;background:#263238;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:24px}
+#gelenAvatar{width:120px;height:120px;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:bold;overflow:hidden}
+#gelenIsim{font-size:30px;font-weight:bold;margin-top:20px}
+#gelenTip{color:#b0bec5;margin-top:7px;font-size:17px}
+.aramaBtnlar{display:flex;gap:55px;margin-top:65px}
+.aramaBtn{width:72px;height:72px;border:0;border-radius:50%;color:#fff;font-size:31px}
+#reddetBtn{background:#e53935}
+#kabulBtn{background:#25d366}
+</style>
+</head>
+<body>
+
+<div class="ust"><h1>Cüzdan</h1></div>
+
+<div class="icerik">
+  <div class="bakiyeKutu">
+    <small>Bakiyen</small>
+    <div id="bakiye">₺0</div>
+    <div class="not">Paket, arama ve mesaj ücretleri buradan düşer</div>
+  </div>
+
+  <h3>Paketler</h3>
+
+  <div class="paket">
+    <h4>💬 Mesaj paketi</h4>
+    <p>Sınırsız mesaj</p>
+    <div class="paketDurum yok" id="durumMesaj">Aktif değil</div>
+    <div class="paketBtnlar">
+      <button class="paketBtn" data-paket="mesaj" data-sure="gunluk">₺100<small>Günlük · 24 saat</small></button>
+      <button class="paketBtn" data-paket="mesaj" data-sure="haftalik">₺500<small>Haftalık · 7 gün</small></button>
+    </div>
+  </div>
+
+  <div class="paket">
+    <h4>📞 Arama paketi</h4>
+    <p>Sesli ve görüntülü arama sınırsız</p>
+    <div class="paketDurum yok" id="durumArama">Aktif değil</div>
+    <div class="paketBtnlar">
+      <button class="paketBtn" data-paket="arama" data-sure="gunluk">₺150<small>Günlük · 24 saat</small></button>
+      <button class="paketBtn" data-paket="arama" data-sure="haftalik">₺700<small>Haftalık · 7 gün</small></button>
+    </div>
+  </div>
+
+  <div class="paket hepsi">
+    <h4>⭐ Hepsi sınırsız</h4>
+    <p>Mesaj, sesli arama ve görüntülü arama sınırsız</p>
+    <div class="paketDurum yok" id="durumHepsi">Aktif değil</div>
+    <div class="paketBtnlar">
+      <button class="paketBtn" data-paket="hepsi" data-sure="gunluk">₺200<small>Günlük · 24 saat</small></button>
+      <button class="paketBtn" data-paket="hepsi" data-sure="haftalik">₺1000<small>Haftalık · 7 gün</small></button>
+    </div>
+  </div>
+
+  <h3>Bakiye yükle</h3>
+  <div class="ibanKutu">
+    <small>Bu IBAN'a gönder</small>
+    <div id="hesapSahibi">Ramazan Yıldırım</div>
+    <div id="iban">TR31 0006 7010 0000 0025 0393 14</div>
+    <button class="kopyala" id="kopyalaBtn">IBAN'ı Kopyala</button>
+  </div>
+
+  <div class="tutarlar">
+    <button class="tutar" data-tutar="50">₺50</button>
+    <button class="tutar secili" data-tutar="100">₺100</button>
+    <button class="tutar" data-tutar="250">₺250</button>
+    <button class="tutar" data-tutar="500">₺500</button>
+  </div>
+  <input id="ozelTutar" type="tel" inputmode="numeric" placeholder="Başka tutar yaz">
+  <input id="gonderenAd" type="text" placeholder="Gönderenin isim soyismi">
+  <label class="dekontSec" for="dekontInput">📎 Dekont resmini seç</label>
+  <input id="dekontInput" type="file" accept="image/*" style="display:none">
+  <img id="dekontOnizleme" alt="">
+  <button id="gonderBtn">Dekontu Gönder</button>
+  <p id="mesaj"></p>
+</div>
+
+<div class="altMenu">
+  <button class="menu" onclick="location.href='anasayfa.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Sohbetler<span class="menuRozet" id="mesajRozet"></span></button>
+  <button class="menu" onclick="location.href='hikayeler.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>Hikayeler</button>
+  <button class="menu secili" onclick="location.href='cuzdan.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h5"/></svg>Cüzdan</button>
+  <button class="menu" onclick="location.href='aramalar.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Aramalar<span class="menuRozet" id="aramaRozet"></span></button>
+</div>
+
+<div id="gelenArama">
+  <div id="gelenAvatar">?</div>
+  <div id="gelenIsim">Bilinmeyen</div>
+  <div id="gelenTip"></div>
+  <div class="aramaBtnlar">
+    <button class="aramaBtn" id="reddetBtn">📞</button>
+    <button class="aramaBtn" id="kabulBtn">📞</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, doc, getDoc, addDoc, updateDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
+  authDomain: "gizlisohbet-344ac.firebaseapp.com",
+  projectId: "gizlisohbet-344ac"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+let benimUid = null;
+let ben = {};
+let seciliTutar = 100;
+let dekontVeri = "";
+let aktifIban = "TR310006701000000025039314";
+let aktifIsim = "Ramazan Yıldırım";
+let gelenAramaId = null;
+
+const PAKETLER = {
+  mesaj: { ad: "Mesaj paketi", alan: "mesajPaketBitis", durumId: "durumMesaj", gunluk: 100, haftalik: 500 },
+  arama: { ad: "Arama paketi", alan: "aramaPaketBitis", durumId: "durumArama", gunluk: 150, haftalik: 700 },
+  hepsi: { ad: "Hepsi sınırsız paket", alan: "hepsiPaketBitis", durumId: "durumHepsi", gunluk: 200, haftalik: 1000 }
+};
+
+function rozet(id, sayi){
+  const el = $(id);
+  el.textContent = sayi;
+  el.style.display = sayi > 0 ? "inline-flex" : "none";
+}
+rozet("aramaRozet", Number(localStorage.getItem("gorulmemisArama") || 0));
+
+function ibanGoster(iban){
+  return iban.replace(/\s/g,"").replace(/(.{4})/g,"$1 ").trim();
+}
+function ibanYaz(){
+  $("hesapSahibi").textContent = aktifIsim;
+  $("iban").textContent = ibanGoster(aktifIban);
+}
+try {
+  const son = JSON.parse(localStorage.getItem("odemeAyarSon") || "null");
+  if (son && son.iban) { aktifIban = son.iban; aktifIsim = son.hesapSahibi || aktifIsim; }
+} catch(e){}
+ibanYaz();
+const sonBakiye = localStorage.getItem("bakiyeSon");
+if (sonBakiye !== null) $("bakiye").textContent = "₺" + Number(sonBakiye).toLocaleString("tr-TR", {maximumFractionDigits: 2});
+
+function kalanYazi(bitis){
+  const kalan = bitis - Date.now();
+  if (kalan <= 0) return "";
+  const gun = Math.floor(kalan / 86400000);
+  const saat = Math.floor(kalan % 86400000 / 3600000);
+  const dk = Math.floor(kalan % 3600000 / 60000);
+  if (gun > 0) return gun + " gün " + saat + " saat kaldı";
+  if (saat > 0) return saat + " saat " + dk + " dakika kaldı";
+  return dk + " dakika kaldı";
+}
+function paketDurumlari(){
+  const hepsiAktif = Number(ben.hepsiPaketBitis || 0) > Date.now();
+  for (const tip in PAKETLER) {
+    const p = PAKETLER[tip];
+    const el = $(p.durumId);
+    const bitis = Number(ben[p.alan] || 0);
+    if (bitis > Date.now()) {
+      el.textContent = "Aktif ✓ " + kalanYazi(bitis);
+      el.classList.remove("yok");
+    } else if (hepsiAktif && tip !== "hepsi") {
+      el.textContent = "Hepsi sınırsız paketin kapsıyor ✓";
+      el.classList.remove("yok");
+    } else {
+      el.textContent = "Aktif değil";
+      el.classList.add("yok");
+    }
+  }
+}
+
+document.querySelectorAll(".paketBtn").forEach(btn => {
+  btn.onclick = async () => {
+    if (!benimUid) return;
+    const p = PAKETLER[btn.dataset.paket];
+    const sure = btn.dataset.sure;
+    const fiyat = p[sure];
+    const sureMs = sure === "gunluk" ? 86400000 : 7 * 86400000;
+    const sureYazi = sure === "gunluk" ? "günlük (24 saat)" : "haftalık (7 gün)";
+    if (Number(ben.bakiye || 0) < fiyat) {
+      $("mesaj").style.color = "#d32f2f";
+      $("mesaj").textContent = "Bakiye yetersiz, önce bakiye yükle kanka.";
+      $("mesaj").scrollIntoView({behavior:"smooth"});
+      return;
+    }
+    if (!confirm(p.ad + " " + sureYazi + " ₺" + fiyat + " bakiyenden düşecek, onaylıyor musun?")) return;
+    document.querySelectorAll(".paketBtn").forEach(b => b.disabled = true);
+    try {
+      await runTransaction(db, async tx => {
+        const ref = doc(db, "kullanicilar", benimUid);
+        const snap = await tx.get(ref);
+        const v = snap.exists() ? snap.data() : {};
+        const bakiye = Number(v.bakiye || 0);
+        if (bakiye < fiyat) throw new Error("yetersiz");
+        const mevcutBitis = Number(v[p.alan] || 0);
+        const yeniBitis = Math.max(Date.now(), mevcutBitis) + sureMs;
+        const guncelle = { bakiye: bakiye - fiyat };
+        guncelle[p.alan] = yeniBitis;
+        tx.update(ref, guncelle);
+      });
+      $("mesaj").style.color = "#16b84f";
+      $("mesaj").textContent = p.ad + " aktif ✓";
+    } catch(e) {
+      $("mesaj").style.color = "#d32f2f";
+      $("mesaj").textContent = e.message === "yetersiz" ? "Bakiye yetersiz, önce bakiye yükle kanka." : "Paket alınamadı, tekrar dene.";
+    }
+    document.querySelectorAll(".paketBtn").forEach(b => b.disabled = false);
+    $("mesaj").scrollIntoView({behavior:"smooth"});
+  };
+});
+
+document.querySelectorAll(".tutar").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tutar").forEach(b => b.classList.remove("secili"));
+    btn.classList.add("secili");
+    seciliTutar = Number(btn.dataset.tutar);
+    $("ozelTutar").value = "";
+  };
+});
+$("ozelTutar").addEventListener("input", e => {
+  e.target.value = e.target.value.replace(/\D/g,"").slice(0,5);
+  if (e.target.value) document.querySelectorAll(".tutar").forEach(b => b.classList.remove("secili"));
+});
+
+$("kopyalaBtn").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(aktifIban);
+    $("kopyalaBtn").textContent = "Kopyalandı ✓";
+    setTimeout(() => $("kopyalaBtn").textContent = "IBAN'ı Kopyala", 1600);
+  } catch(e) {
+    $("mesaj").style.color = "#d32f2f";
+    $("mesaj").textContent = "Kopyalanamadı, elle yaz.";
+  }
+};
+
+$("dekontInput").onchange = e => {
+  const dosya = e.target.files[0];
+  if (!dosya) return;
+  const okuyucu = new FileReader();
+  okuyucu.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const oran = Math.min(1, 900 / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width * oran;
+      canvas.height = img.height * oran;
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      dekontVeri = canvas.toDataURL("image/jpeg",0.72);
+      $("dekontOnizleme").src = dekontVeri;
+      $("dekontOnizleme").style.display = "block";
+    };
+    img.src = okuyucu.result;
+  };
+  okuyucu.readAsDataURL(dosya);
+};
+
+$("gonderBtn").onclick = async () => {
+  const tutar = Number($("ozelTutar").value || seciliTutar);
+  const adSoyad = $("gonderenAd").value.trim();
+  $("mesaj").style.color = "#d32f2f";
+  if (!tutar || tutar < 10 || tutar > 5000) { $("mesaj").textContent = "Tutar ₺10 ile ₺5000 arasında olsun."; return; }
+  if (adSoyad.length < 5 || !adSoyad.includes(" ")) { $("mesaj").textContent = "Gönderenin isim soyismini yaz kanka."; return; }
+  if (!dekontVeri) { $("mesaj").textContent = "Dekont resmini ekle kanka."; return; }
+  $("gonderBtn").disabled = true;
+  $("mesaj").style.color = "#16b84f";
+  $("mesaj").textContent = "Gönderiliyor...";
+  try {
+    await addDoc(collection(db,"odemeTalepleri"), {
+      uid: benimUid,
+      kullaniciAdi: ben.kullaniciAdi || ben.ad || ben.isim || "",
+      numara: ben.numara || "",
+      tutar: tutar,
+      gonderenAdSoyad: adSoyad,
+      dekont: dekontVeri,
+      iban: aktifIban,
+      hesapSahibi: aktifIsim,
+      durum: "bekliyor",
+      zaman: serverTimestamp()
+    });
+    $("mesaj").textContent = "Dekontun gönderildi ✓ Onaylanınca ₺" + tutar + " bakiyene eklenecek.";
+    $("gonderenAd").value = "";
+    $("ozelTutar").value = "";
+    dekontVeri = "";
+    $("dekontOnizleme").style.display = "none";
+  } catch(e) {
+    $("mesaj").style.color = "#d32f2f";
+    $("mesaj").textContent = "Gönderilemedi, tekrar dene.";
+  }
+  $("gonderBtn").disabled = false;
+};
+
+function paketFiyatlariniYaz(){
+  document.querySelectorAll(".paketBtn").forEach(btn => {
+    const p = PAKETLER[btn.dataset.paket];
+    const sure = btn.dataset.sure;
+    const kucuk = btn.querySelector("small");
+    btn.innerHTML = "₺" + Number(p[sure]).toLocaleString("tr-TR") + (kucuk ? "<small>" + kucuk.textContent + "</small>" : "");
+  });
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.href = "index.html"; return; }
+  benimUid = user.uid;
+  try{const bSnap=await getDoc(doc(db,"kullanicilar",benimUid));const sSnap=await getDoc(doc(db,"silinenler",benimUid));if(sSnap.exists()||(bSnap.exists()&&bSnap.data().engelli)){location.href="anasayfa.html";return;}}catch(e){}
+
+  onSnapshot(doc(db,"ayarlar","fiyatlar"), snap => {
+    if (!snap.exists()) return;
+    const v = snap.data();
+    if (v.mesajGunluk !== undefined) PAKETLER.mesaj.gunluk = Number(v.mesajGunluk);
+    if (v.mesajHaftalik !== undefined) PAKETLER.mesaj.haftalik = Number(v.mesajHaftalik);
+    if (v.aramaGunluk !== undefined) PAKETLER.arama.gunluk = Number(v.aramaGunluk);
+    if (v.aramaHaftalik !== undefined) PAKETLER.arama.haftalik = Number(v.aramaHaftalik);
+    if (v.hepsiGunluk !== undefined) PAKETLER.hepsi.gunluk = Number(v.hepsiGunluk);
+    if (v.hepsiHaftalik !== undefined) PAKETLER.hepsi.haftalik = Number(v.hepsiHaftalik);
+    paketFiyatlariniYaz();
+  }, () => {});
+
+  onSnapshot(doc(db,"kullanicilar",benimUid), snap => {
+    ben = snap.exists() ? snap.data() : {};
+    const bakiye = Number(ben.bakiye || 0);
+    $("bakiye").textContent = "₺" + bakiye.toLocaleString("tr-TR", {maximumFractionDigits: 2});
+    localStorage.setItem("bakiyeSon", bakiye);
+    paketDurumlari();
+  });
+
+  onSnapshot(doc(db,"ayarlar","odeme"), snap => {
+    if (!snap.exists()) return;
+    const v = snap.data();
+    if (v.iban) aktifIban = v.iban;
+    if (v.hesapSahibi) aktifIsim = v.hesapSahibi;
+    ibanYaz();
+    localStorage.setItem("odemeAyarSon", JSON.stringify({iban: aktifIban, hesapSahibi: aktifIsim}));
+  }, () => {});
+
+  const sq = query(collection(db,"sohbetler"), where("katilimcilar","array-contains",benimUid));
+  onSnapshot(sq, s => {
+    let toplam = 0;
+    s.forEach(d => toplam += d.data().okunmadi?.[benimUid] || 0);
+    rozet("mesajRozet", toplam);
+  });
+
+  const aq = query(collection(db,"aramalar"), where("arananUid","==",benimUid));
+  onSnapshot(aq, s => {
+    let aktif = null;
+    s.forEach(d => { if (d.data().durum === "bekliyor") aktif = {id:d.id, ...d.data()}; });
+    if (aktif) {
+      gelenAramaId = aktif.id;
+      $("gelenIsim").textContent = aktif.arayanAd || "Bilinmeyen";
+      $("gelenTip").textContent = aktif.tip === "goruntulu" ? "📹 Görüntülü arama" : "📞 Sesli arama";
+      $("gelenAvatar").textContent = (aktif.arayanAd || "?").charAt(0).toLocaleUpperCase("tr");
+      $("gelenArama").style.display = "flex";
+      if (navigator.vibrate) navigator.vibrate([500,300,500,300,500]);
+    } else {
+      gelenAramaId = null;
+      $("gelenArama").style.display = "none";
+    }
+  });
+});
+
+$("kabulBtn").onclick = () => {
+  if (gelenAramaId) location.href = "arama.html?aramaId=" + encodeURIComponent(gelenAramaId) + "&rol=aranan";
+};
+$("reddetBtn").onclick = async () => {
+  if (!gelenAramaId) return;
+  const id = gelenAramaId;
+  gelenAramaId = null;
+  $("gelenArama").style.display = "none";
+  try { await updateDoc(doc(db,"aramalar",id), {durum:"reddedildi"}); } catch(e){}
+};
+</script>
+</body>
+</html>
