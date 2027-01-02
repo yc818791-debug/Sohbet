@@ -1,0 +1,1661 @@
+name: APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Capacitor kur
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.dertotagi.sohbet",
+            "appName": "Dert Ortagi",
+            "webDir": "www",
+            "server": {
+              "url": "https://yc818791-debug.github.io/Sohbet/",
+              "cleartext": false
+            }
+          }
+          EOF
+          mkdir -p www
+          echo '<html><body></body></html>' > www/index.html
+          npx cap add android
+          npx cap sync android
+
+      - name: Android arama sistemi
+        run: |
+          python3 <<'PY'
+          import pathlib, re
+          p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          izinler = [
+              "android.permission.INTERNET",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.CAMERA",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+              "android.permission.USE_FULL_SCREEN_INTENT",
+              "android.permission.WAKE_LOCK",
+              "android.permission.VIBRATE",
+              "android.permission.RECEIVE_BOOT_COMPLETED"
+          ]
+          eklenecek = ""
+          for izin in izinler:
+              if izin not in s:
+                  eklenecek += '    <uses-permission android:name="' + izin + '" />\n'
+          if eklenecek:
+              s = s.replace("<application", eklenecek + "    <application", 1)
+          if "AramaServisi" not in s:
+              bilesenler = """        <service android:name=".AramaServisi" android:exported="false" android:foregroundServiceType="specialUse">
+                      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Waiting for incoming voice calls" />
+                  </service>
+                  <activity android:name=".GelenAramaActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.NoActionBar" />
+                  <receiver android:name=".AramaServisi$AcilisAlici" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      </intent-filter>
+                  </receiver>
+          """
+              s = s.replace("</application>", bilesenler + "    </application>", 1)
+          p.write_text(s)
+          g = pathlib.Path("android/app/build.gradle")
+          if g.exists():
+              gt = g.read_text()
+              gt = re.sub(r"versionCode \d+", "versionCode 11", gt)
+              gt = re.sub(r'versionName "[^"]*"', 'versionName "1.11"', gt)
+              g.write_text(gt)
+          PY
+          BASE=android/app/src/main/java/com/dertotagi/sohbet
+          mkdir -p $BASE
+          cat > $BASE/MainActivity.java <<'EOF'
+          package com.dertotagi.sohbet;
+
+          import android.Manifest;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.media.RingtoneManager;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.BridgeActivity;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class MainActivity extends BridgeActivity {
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private Runnable dongu;
+              private int sayac = 0;
+              private String zilSecimTipi = "";
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  try {
+                      WebSettings s = getBridge().getWebView().getSettings();
+                      s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+                      getBridge().getWebView().addJavascriptInterface(new Kopru(), "DertOrtagiAndroid");
+                  } catch (Exception ignored) {}
+                  izinleriIste();
+                  servisiBaslat();
+                  dongu = new Runnable() {
+                      @Override
+                      public void run() {
+                          try {
+                              getBridge().getWebView().evaluateJavascript("(function(){try{if(typeof auth!=='undefined'&&auth.currentUser&&window.DertOrtagiAndroid){DertOrtagiAndroid.kaydet(auth.currentUser.uid,auth.currentUser.refreshToken||'');}}catch(e){}})();", null);
+                          } catch (Exception ignored) {}
+                          sayac++;
+                          if (sayac % 10 == 0) servisiBaslat();
+                          handler.postDelayed(this, 3000);
+                      }
+                  };
+                  handler.postDelayed(dongu, 1500);
+                  urlAc(getIntent());
+                  tamEkranIzni();
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  urlAc(intent);
+                  servisiBaslat();
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  getSharedPreferences("dert", MODE_PRIVATE).edit().putBoolean("uygulamaAcik", true).apply();
+              }
+
+              @Override
+              public void onPause() {
+                  getSharedPreferences("dert", MODE_PRIVATE).edit().putBoolean("uygulamaAcik", false).apply();
+                  super.onPause();
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (dongu != null) handler.removeCallbacks(dongu);
+                  super.onDestroy();
+              }
+
+              @Override
+              public void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode != 7001 || resultCode != RESULT_OK || data == null) return;
+                  try {
+                      Uri uri;
+                      if (Build.VERSION.SDK_INT >= 33) {
+                          uri = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri.class);
+                      } else {
+                          uri = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+                      }
+                      if (uri == null) return;
+                      boolean mesaj = "mesaj".equals(zilSecimTipi);
+                      String ad = "Telefon sesi";
+                      try {
+                          android.media.Ringtone r = RingtoneManager.getRingtone(this, uri);
+                          if (r != null && r.getTitle(this) != null) ad = r.getTitle(this);
+                      } catch (Exception ignored) {}
+                      SharedPreferences.Editor e = getSharedPreferences("dert", MODE_PRIVATE).edit();
+                      e.putString(mesaj ? "telefonMesajSesi" : "telefonAramaSesi", uri.toString());
+                      e.putString(mesaj ? "telefonMesajSesiAdi" : "telefonAramaSesiAdi", ad);
+                      e.putString(mesaj ? "mesajZilSesi" : "aramaZilSesi", "telefon");
+                      e.apply();
+                      String guvenliAd = ad.replace("\\", "\\\\").replace("'", "\\'");
+                      getBridge().getWebView().evaluateJavascript("(function(){try{if(window.telefonSesiSecildi)telefonSesiSecildi('" + (mesaj ? "mesaj" : "arama") + "','" + guvenliAd + "');}catch(e){}})();", null);
+                  } catch (Exception ignored) {}
+              }
+
+              private void urlAc(Intent intent) {
+                  if (intent == null) return;
+                  final String url = intent.getStringExtra("url");
+                  if (url == null || url.isEmpty()) return;
+                  intent.removeExtra("url");
+                  if (url.contains("arama.html?aramaId=") && Build.VERSION.SDK_INT >= 27) {
+                      setShowWhenLocked(true);
+                      setTurnScreenOn(true);
+                  }
+                  handler.postDelayed(new Runnable() {
+                      @Override
+                      public void run() {
+                          try { getBridge().getWebView().loadUrl(url); } catch (Exception ignored) {}
+                      }
+                  }, 700);
+              }
+
+              private void servisiBaslat() {
+                  try {
+                      ContextCompat.startForegroundService(this, new Intent(this, AramaServisi.class));
+                  } catch (Exception ignored) {}
+              }
+
+              private void izinleriIste() {
+                  List<String> izinler = new ArrayList<>();
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                      izinler.add(Manifest.permission.RECORD_AUDIO);
+                  }
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                      izinler.add(Manifest.permission.CAMERA);
+                  }
+                  if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                      izinler.add(Manifest.permission.POST_NOTIFICATIONS);
+                  }
+                  if (!izinler.isEmpty()) {
+                      ActivityCompat.requestPermissions(this, izinler.toArray(new String[0]), 100);
+                  }
+              }
+
+              private void tamEkranIzni() {
+                  if (Build.VERSION.SDK_INT < 34) return;
+                  try {
+                      android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      SharedPreferences p = getSharedPreferences("dert", MODE_PRIVATE);
+                      if (nm != null && !nm.canUseFullScreenIntent() && !p.getBoolean("tamEkranSoruldu", false)) {
+                          p.edit().putBoolean("tamEkranSoruldu", true).apply();
+                          handler.postDelayed(new Runnable() {
+                              @Override
+                              public void run() {
+                                  try {
+                                      Intent i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
+                                      i.setData(Uri.parse("package:" + getPackageName()));
+                                      startActivity(i);
+                                  } catch (Exception ignored) {}
+                              }
+                          }, 4000);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              public class Kopru {
+                  private android.media.Ringtone calanZil;
+
+                  @JavascriptInterface
+                  public int surum() {
+                      try {
+                          return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                      } catch (Exception e) { return 0; }
+                  }
+
+                  @JavascriptInterface
+                  public void guncellemeAc() {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/yc818791-debug/Sohbet/releases/download/uygulama/dert-ortagi.apk"));
+                                  startActivity(i);
+                              } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+                  @JavascriptInterface
+                  public void kaydet(String uid, String refresh) {
+                      if (uid == null || uid.isEmpty()) return;
+                      String yeniRefresh = refresh == null ? "" : refresh;
+                      SharedPreferences p = getSharedPreferences("dert", MODE_PRIVATE);
+                      String eskiUid = p.getString("uid", "");
+                      String eskiRefresh = p.getString("refresh", "");
+                      if (uid.equals(eskiUid) && yeniRefresh.equals(eskiRefresh)) return;
+                      p.edit().putString("uid", uid).putString("refresh", yeniRefresh).apply();
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() { servisiBaslat(); }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void gelenArama(final String aramaId, final String arayan) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              GelenAramaActivity.baslat(MainActivity.this, aramaId, arayan);
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void hoparlor(final boolean acik) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                                  if (am == null) return;
+                                  am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
+                                  if (Build.VERSION.SDK_INT >= 31) {
+                                      java.util.List<android.media.AudioDeviceInfo> cihazlar = am.getAvailableCommunicationDevices();
+                                      for (android.media.AudioDeviceInfo cihaz : cihazlar) {
+                                          int tur = cihaz.getType();
+                                          if ((acik && tur == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) ||
+                                              (!acik && tur == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)) {
+                                              am.setCommunicationDevice(cihaz);
+                                              break;
+                                          }
+                                      }
+                                  } else {
+                                      am.setSpeakerphoneOn(acik);
+                                  }
+                              } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void sesNormal() {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                                  if (am == null) return;
+                                  if (Build.VERSION.SDK_INT >= 31) {
+                                      am.clearCommunicationDevice();
+                                  } else {
+                                      am.setSpeakerphoneOn(false);
+                                  }
+                                  am.setMode(android.media.AudioManager.MODE_NORMAL);
+                              } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void zilKaydet(String arama, String mesaj) {
+                      SharedPreferences.Editor e = getSharedPreferences("dert", MODE_PRIVATE).edit();
+                      if (arama != null && (arama.startsWith("arama") || arama.equals("telefon"))) e.putString("aramaZilSesi", arama);
+                      if (mesaj != null && (mesaj.startsWith("mesaj") || mesaj.equals("telefon"))) e.putString("mesajZilSesi", mesaj);
+                      e.apply();
+                  }
+
+                  @JavascriptInterface
+                  public void zilDinle(final String tip, final int no) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  if (calanZil != null) calanZil.stop();
+                                  String ad = ("mesaj".equals(tip) ? "mesaj" : "arama") + no;
+                                  android.net.Uri u = AramaYardimci.sesUri(MainActivity.this, ad);
+                                  calanZil = android.media.RingtoneManager.getRingtone(MainActivity.this, u);
+                                  if (calanZil != null) {
+                                      calanZil.play();
+                                      handler.postDelayed(new Runnable() {
+                                          @Override
+                                          public void run() {
+                                              try { if (calanZil != null) calanZil.stop(); } catch (Exception ignored) {}
+                                          }
+                                      }, 4000);
+                                  }
+                              } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void telefonSesiSec(final String tip) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  boolean mesaj = "mesaj".equals(tip);
+                                  zilSecimTipi = mesaj ? "mesaj" : "arama";
+                                  Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+                                  i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, mesaj ? RingtoneManager.TYPE_NOTIFICATION : RingtoneManager.TYPE_RINGTONE);
+                                  i.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, mesaj ? "Mesaj sesi sec" : "Arama sesi sec");
+                                  i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+                                  i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+                                  String mevcut = getSharedPreferences("dert", MODE_PRIVATE).getString(mesaj ? "telefonMesajSesi" : "telefonAramaSesi", "");
+                                  if (mevcut != null && !mevcut.isEmpty()) {
+                                      i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(mevcut));
+                                  }
+                                  MainActivity.this.startActivityForResult(i, 7001);
+                              } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public String telefonSesiAdi(String tip) {
+                      try {
+                          boolean mesaj = "mesaj".equals(tip);
+                          SharedPreferences p = getSharedPreferences("dert", MODE_PRIVATE);
+                          if (!"telefon".equals(p.getString(mesaj ? "mesajZilSesi" : "aramaZilSesi", ""))) return "";
+                          String ad = p.getString(mesaj ? "telefonMesajSesiAdi" : "telefonAramaSesiAdi", "");
+                          return ad == null || ad.isEmpty() ? "Telefon sesi" : ad;
+                      } catch (Exception e) { return ""; }
+                  }
+
+                  @JavascriptInterface
+                  public void telefonSesiDinle(final String tip) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  if (calanZil != null) calanZil.stop();
+                                  boolean mesaj = "mesaj".equals(tip);
+                                  Uri u = AramaYardimci.seciliSesUri(MainActivity.this, mesaj ? "mesajZilSesi" : "aramaZilSesi", mesaj ? "mesaj" : "arama");
+                                  calanZil = RingtoneManager.getRingtone(MainActivity.this, u);
+                                  if (calanZil != null) {
+                                      calanZil.play();
+                                      handler.postDelayed(new Runnable() {
+                                          @Override
+                                          public void run() {
+                                              try { if (calanZil != null) calanZil.stop(); } catch (Exception ignored) {}
+                                          }
+                                      }, 4000);
+                                  }
+                              } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void zilDurdur() {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try { if (calanZil != null) calanZil.stop(); } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void aramaArkaKaydet(final String veri) {
+                      if (veri == null || veri.isEmpty()) return;
+                      new Thread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  byte[] bayt;
+                                  if (veri.startsWith("http")) {
+                                      java.io.InputStream akis = new java.net.URL(veri).openStream();
+                                      java.io.ByteArrayOutputStream tampon = new java.io.ByteArrayOutputStream();
+                                      byte[] parca = new byte[8192];
+                                      int okunan;
+                                      while ((okunan = akis.read(parca)) > 0) tampon.write(parca, 0, okunan);
+                                      akis.close();
+                                      bayt = tampon.toByteArray();
+                                  } else {
+                                      String b64 = veri;
+                                      int virgul = b64.indexOf(',');
+                                      if (virgul >= 0) b64 = b64.substring(virgul + 1);
+                                      bayt = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                                  }
+                                  java.io.File dosya = new java.io.File(getFilesDir(), "aramaArka.jpg");
+                                  java.io.FileOutputStream fos = new java.io.FileOutputStream(dosya);
+                                  fos.write(bayt);
+                                  fos.close();
+                              } catch (Exception ignored) {}
+                          }
+                      }).start();
+                  }
+
+                  @JavascriptInterface
+                  public void cikis() {
+                      getSharedPreferences("dert", MODE_PRIVATE).edit().remove("uid").remove("refresh").apply();
+                      AramaYardimci.bildirimiSil(MainActivity.this);
+                      AramaYardimci.rozetGuncelle(MainActivity.this, 0);
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try { stopService(new Intent(MainActivity.this, AramaServisi.class)); } catch (Exception ignored) {}
+                          }
+                      });
+                  }
+              }
+          }
+          EOF
+          cat > $BASE/AramaYardimci.java <<'EOF'
+          package com.dertotagi.sohbet;
+
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.media.AudioAttributes;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.net.URLEncoder;
+          import java.nio.charset.StandardCharsets;
+          import org.json.JSONObject;
+
+          public class AramaYardimci {
+              static final String API_KEY = "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w";
+              static final String PROJE = "gizlisohbet-344ac";
+              private static String token = "";
+              private static long tokenBitis = 0;
+
+              static SharedPreferences prefs(Context c) {
+                  return c.getSharedPreferences("dert", Context.MODE_PRIVATE);
+              }
+
+              static synchronized String tokenAl(Context c) {
+                  long now = System.currentTimeMillis();
+                  if (token != null && !token.isEmpty() && now < tokenBitis - 60000) return token;
+                  String refresh = prefs(c).getString("refresh", "");
+                  if (refresh == null || refresh.isEmpty()) return "";
+                  try {
+                      String body = "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(refresh, "UTF-8");
+                      String cevap = http("POST", "https://securetoken.googleapis.com/v1/token?key=" + API_KEY, body, "application/x-www-form-urlencoded", "");
+                      JSONObject o = new JSONObject(cevap);
+                      token = o.optString("id_token", "");
+                      long sure = o.optLong("expires_in", 3600);
+                      tokenBitis = now + sure * 1000L;
+                      return token;
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+
+              static String http(String method, String url, String body, String contentType, String auth) throws Exception {
+                  HttpURLConnection bag = (HttpURLConnection) new URL(url).openConnection();
+                  bag.setRequestMethod(method);
+                  bag.setConnectTimeout(6000);
+                  bag.setReadTimeout(6000);
+                  if (auth != null && !auth.isEmpty()) bag.setRequestProperty("Authorization", "Bearer " + auth);
+                  if (body != null) {
+                      bag.setDoOutput(true);
+                      if (contentType != null) bag.setRequestProperty("Content-Type", contentType);
+                      byte[] veri = body.getBytes(StandardCharsets.UTF_8);
+                      OutputStream os = bag.getOutputStream();
+                      os.write(veri);
+                      os.close();
+                  }
+                  int kod = bag.getResponseCode();
+                  InputStream is = kod >= 200 && kod < 300 ? bag.getInputStream() : bag.getErrorStream();
+                  if (is == null) return "";
+                  BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+                  StringBuilder sb = new StringBuilder();
+                  String satir;
+                  while ((satir = br.readLine()) != null) sb.append(satir);
+                  br.close();
+                  if (kod < 200 || kod >= 300) throw new Exception("HTTP " + kod + " " + sb.toString());
+                  return sb.toString();
+              }
+
+              static String belgeAl(Context c, String yol) throws Exception {
+                  String t = tokenAl(c);
+                  if (t.isEmpty()) throw new Exception("token yok");
+                  return http("GET", "https://firestore.googleapis.com/v1/projects/" + PROJE + "/databases/(default)/documents/" + yol, null, null, t);
+              }
+
+              static void durumGuncelle(Context c, String aramaId, String durum) throws Exception {
+                  String t = tokenAl(c);
+                  if (t.isEmpty()) return;
+                  JSONObject govde = new JSONObject();
+                  JSONObject fields = new JSONObject();
+                  JSONObject d = new JSONObject();
+                  d.put("stringValue", durum);
+                  fields.put("durum", d);
+                  govde.put("fields", fields);
+                  String url = "https://firestore.googleapis.com/v1/projects/" + PROJE + "/databases/(default)/documents/aramalar/" + URLEncoder.encode(aramaId, "UTF-8") + "?updateMask.fieldPaths=durum&currentDocument.exists=true";
+                  http("PATCH", url, govde.toString(), "application/json", t);
+              }
+
+              static int sesNo(Context c, String anahtar, String onEk) {
+                  String v = prefs(c).getString(anahtar, onEk + "1");
+                  try {
+                      int no = Integer.parseInt(v.replace(onEk, ""));
+                      if (no < 1) no = 1;
+                      if (no > 50) no = 50;
+                      return no;
+                  } catch (Exception e) { return 1; }
+              }
+
+              static Uri sesUri(Context c, String ad) {
+                  return Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + ad);
+              }
+
+              static Uri seciliSesUri(Context c, String anahtar, String onEk) {
+                  String v = prefs(c).getString(anahtar, onEk + "1");
+                  if ("telefon".equals(v)) {
+                      String u = prefs(c).getString("arama".equals(onEk) ? "telefonAramaSesi" : "telefonMesajSesi", "");
+                      if (u != null && !u.isEmpty()) return Uri.parse(u);
+                      return RingtoneManager.getDefaultUri("arama".equals(onEk) ? RingtoneManager.TYPE_RINGTONE : RingtoneManager.TYPE_NOTIFICATION);
+                  }
+                  return sesUri(c, onEk + sesNo(c, anahtar, onEk));
+              }
+
+              static void mesajBildirim(Context c, String yazi, int toplam) {
+                  try {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+                      Uri ses = seciliSesUri(c, "mesajZilSesi", "mesaj");
+                      String kanalId = "mesaj_v4_" + Math.abs(ses.toString().hashCode());
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          
+                          NotificationChannel kanal = new NotificationChannel(kanalId, "Mesajlar", NotificationManager.IMPORTANCE_HIGH);
+                          kanal.setDescription("Yeni mesaj bildirimi");
+                          kanal.setSound(ses, new AudioAttributes.Builder()
+                                  .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                                  .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                  .build());
+                          kanal.enableVibration(true);
+                          nm.createNotificationChannel(kanal);
+                      }
+                      Intent i = new Intent(c, MainActivity.class);
+                      i.putExtra("url", "https://yc818791-debug.github.io/Sohbet/anasayfa.html");
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                      PendingIntent pi = PendingIntent.getActivity(c, 3001, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      NotificationCompat.Builder b = new NotificationCompat.Builder(c, kanalId)
+                              .setSmallIcon(android.R.drawable.sym_action_chat)
+                              .setContentTitle("Yeni mesaj")
+                              .setContentText(yazi == null || yazi.isEmpty() ? "Sana mesaj geldi" : yazi)
+                              .setPriority(NotificationCompat.PRIORITY_HIGH)
+                              .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                              .setSound(ses)
+                              .setContentIntent(pi)
+                              .setNumber(Math.max(1, toplam))
+                              .setAutoCancel(true);
+                      nm.notify(3001, b.build());
+                  } catch (Exception ignored) {}
+              }
+
+              static void gelenBildirim(Context c, String aramaId, String arayanAd, String tip, String arayanUid) {
+                  try {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+                      Uri ses = seciliSesUri(c, "aramaZilSesi", "arama");
+                      String kanalId = "gelen_arama_v4_" + Math.abs(ses.toString().hashCode());
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          
+                          NotificationChannel kanal = new NotificationChannel(kanalId, "Gelen Arama", NotificationManager.IMPORTANCE_HIGH);
+                          kanal.setDescription("Gelen sesli arama");
+                          kanal.setSound(ses, new AudioAttributes.Builder()
+                                  .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                                  .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                  .build());
+                          kanal.enableVibration(true);
+                          nm.createNotificationChannel(kanal);
+                      }
+                      Intent i = new Intent(c, GelenAramaActivity.class);
+                      i.putExtra("aramaId", aramaId);
+                      i.putExtra("arayanAd", arayanAd == null ? "" : arayanAd);
+                      i.putExtra("arayanUid", arayanUid == null ? "" : arayanUid);
+                      i.putExtra("tip", tip == null ? "sesli" : tip);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      PendingIntent pi = PendingIntent.getActivity(c, aramaId.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      NotificationCompat.Builder b = new NotificationCompat.Builder(c, kanalId)
+                              .setSmallIcon(android.R.drawable.sym_call_incoming)
+                              .setContentTitle(arayanAd == null || arayanAd.isEmpty() ? "Dert Orta\u011f\u0131" : arayanAd)
+                              .setContentText("goruntulu".equals(tip) ? "Gelen g\u00f6r\u00fcnt\u00fcl\u00fc arama" : "Gelen sesli arama")
+                              .setPriority(NotificationCompat.PRIORITY_MAX)
+                              .setCategory(NotificationCompat.CATEGORY_CALL)
+                              .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                              .setSound(ses)
+                              .setContentIntent(pi)
+                              .setFullScreenIntent(pi, true)
+                              .setAutoCancel(true)
+                              .setOngoing(true)
+                              .setTimeoutAfter(60000);
+                      nm.notify(2001, b.build());
+                  } catch (Exception ignored) {}
+              }
+
+              static void cevapsizBildirim(Context c, String arayanAd, String tip) {
+                  try {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+                      Uri ses = seciliSesUri(c, "mesajZilSesi", "mesaj");
+                      String kanalId = "cevapsiz_v2_" + Math.abs(ses.toString().hashCode());
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          NotificationChannel kanal = new NotificationChannel(kanalId, "Cevaps\u0131z Arama", NotificationManager.IMPORTANCE_HIGH);
+                          kanal.setSound(ses, new AudioAttributes.Builder()
+                                  .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                                  .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                  .build());
+                          kanal.enableVibration(true);
+                          nm.createNotificationChannel(kanal);
+                      }
+                      Intent i = new Intent(c, MainActivity.class);
+                      i.putExtra("url", "https://yc818791-debug.github.io/Sohbet/anasayfa.html");
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                      PendingIntent pi = PendingIntent.getActivity(c, 2002, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      String kim = arayanAd == null || arayanAd.isEmpty() ? "Birisi" : arayanAd;
+                      NotificationCompat.Builder b = new NotificationCompat.Builder(c, kanalId)
+                              .setSmallIcon(android.R.drawable.sym_call_missed)
+                              .setContentTitle("Cevaps\u0131z arama")
+                              .setContentText(kim + ("goruntulu".equals(tip) ? " g\u00f6r\u00fcnt\u00fcl\u00fc arad\u0131" : " arad\u0131"))
+                              .setPriority(NotificationCompat.PRIORITY_HIGH)
+                              .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
+                              .setSound(ses)
+                              .setContentIntent(pi)
+                              .setAutoCancel(true);
+                      nm.notify(2002, b.build());
+                  } catch (Exception ignored) {}
+              }
+
+              static void rozetGuncelle(Context c, int sayi) {
+                  try {
+                      String paket = c.getPackageName();
+                      String sinif = paket + ".MainActivity";
+                      Intent samsung = new Intent("android.intent.action.BADGE_COUNT_UPDATE");
+                      samsung.putExtra("badge_count", sayi);
+                      samsung.putExtra("badge_count_package_name", paket);
+                      samsung.putExtra("badge_count_class_name", sinif);
+                      c.sendBroadcast(samsung);
+                      Intent sony = new Intent("com.sonyericsson.home.action.UPDATE_BADGE");
+                      sony.putExtra("com.sonyericsson.home.intent.extra.badge.ACTIVITY_NAME", sinif);
+                      sony.putExtra("com.sonyericsson.home.intent.extra.badge.SHOW_MESSAGE", sayi > 0);
+                      sony.putExtra("com.sonyericsson.home.intent.extra.badge.MESSAGE", String.valueOf(sayi));
+                      sony.putExtra("com.sonyericsson.home.intent.extra.badge.PACKAGE_NAME", paket);
+                      c.sendBroadcast(sony);
+                      Intent htc = new Intent("com.htc.launcher.action.UPDATE_SHORTCUT");
+                      htc.putExtra("packagename", paket);
+                      htc.putExtra("count", sayi);
+                      c.sendBroadcast(htc);
+                  } catch (Exception ignored) {}
+              }
+
+              static void mesajBildirimiSil(Context c) {
+                  try {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.cancel(3001);
+                  } catch (Exception ignored) {}
+              }
+
+              static void bildirimiSil(Context c) {
+                  try {
+                      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.cancel(2001);
+                  } catch (Exception ignored) {}
+              }
+          }
+          EOF
+          cat > $BASE/AramaServisi.java <<'EOF'
+          package com.dertotagi.sohbet;
+
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.IBinder;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.content.ContextCompat;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class AramaServisi extends Service {
+              private volatile boolean calisiyor = false;
+              private String sonArama = "";
+              private String sonArayanAd = "";
+              private String sonTip = "sesli";
+              private boolean sonKabul = false;
+
+              public static class AcilisAlici extends BroadcastReceiver {
+                  @Override
+                  public void onReceive(Context context, Intent intent) {
+                      try {
+                          String uid = AramaYardimci.prefs(context).getString("uid", "");
+                          if (uid == null || uid.isEmpty()) return;
+                          ContextCompat.startForegroundService(context, new Intent(context, AramaServisi.class));
+                      } catch (Exception ignored) {}
+                  }
+              }
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  onPlanBaslat();
+                  donguBaslat();
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  onPlanBaslat();
+                  donguBaslat();
+                  return START_STICKY;
+              }
+
+              @Override
+              public void onDestroy() {
+                  calisiyor = false;
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+
+              private void onPlanBaslat() {
+                  try {
+                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      if (nm != null && Build.VERSION.SDK_INT >= 26) {
+                          NotificationChannel kanal = new NotificationChannel("arama_servis_v2", "Arama Bekleme", NotificationManager.IMPORTANCE_MIN);
+                          kanal.setDescription("Gelen aramalar bekleniyor");
+                          kanal.setShowBadge(false);
+                          nm.createNotificationChannel(kanal);
+                      }
+                      Intent i = new Intent(this, MainActivity.class);
+                      PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      NotificationCompat.Builder b = new NotificationCompat.Builder(this, "arama_servis_v2")
+                              .setSmallIcon(android.R.drawable.sym_call_incoming)
+                              .setContentTitle("Dert Orta\u011f\u0131")
+                              .setContentText("")
+                              .setShowWhen(false)
+                              .setSilent(true)
+                              .setContentIntent(pi)
+                              .setOngoing(true)
+                              .setPriority(NotificationCompat.PRIORITY_MIN);
+                      startForeground(1001, b.build());
+                  } catch (Exception ignored) {}
+              }
+
+              private synchronized void donguBaslat() {
+                  if (calisiyor) return;
+                  calisiyor = true;
+                  Thread t = new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          while (calisiyor) {
+                              try { kontrolEt(); } catch (Exception ignored) {}
+                              try { Thread.sleep(4000); } catch (Exception ignored) {}
+                          }
+                      }
+                  });
+                  t.start();
+              }
+
+              private void kontrolEt() throws Exception {
+                  String uid = AramaYardimci.prefs(this).getString("uid", "");
+                  if (uid == null || uid.isEmpty()) return;
+                  String token = AramaYardimci.tokenAl(this);
+                  if (token.isEmpty()) return;
+                  aramaKontrol(uid, token);
+                  try { mesajKontrol(uid, token); } catch (Exception ignored) {}
+              }
+
+              private void aramaKontrol(String uid, String token) throws Exception {
+                  String cevap = AramaYardimci.http(
+                          "POST",
+                          "https://firestore.googleapis.com/v1/projects/" + AramaYardimci.PROJE + "/databases/(default)/documents:runQuery",
+                          sorguGovde(uid).toString(),
+                          "application/json",
+                          token
+                  );
+                  JSONArray arr = new JSONArray(cevap);
+                  String calanId = "";
+                  String calanAd = "";
+                  String calanTip = "sesli";
+                  String calanUid = "";
+                  String sonDurum = "";
+                  boolean sonBulundu = false;
+                  for (int i = 0; i < arr.length(); i++) {
+                      JSONObject o = arr.optJSONObject(i);
+                      if (o == null) continue;
+                      JSONObject doc = o.optJSONObject("document");
+                      if (doc == null) continue;
+                      JSONObject fields = doc.optJSONObject("fields");
+                      if (fields == null) continue;
+                      String name = doc.optString("name", "");
+                      int slash = name.lastIndexOf('/');
+                      String id = slash >= 0 ? name.substring(slash + 1) : name;
+                      String durum = alanYazi(fields, "durum");
+                      if (id.equals(sonArama)) {
+                          sonBulundu = true;
+                          sonDurum = durum;
+                      }
+                      if (!"bekliyor".equals(durum) || !calanId.isEmpty()) continue;
+                      String zaman = alanYazi(fields, "zaman");
+                      try {
+                          long yas = System.currentTimeMillis() - java.time.Instant.parse(zaman).toEpochMilli();
+                          if (yas > 70000) continue;
+                      } catch (Exception ignored) {}
+                      calanId = id;
+                      calanAd = alanYazi(fields, "arayanAd");
+                      calanUid = alanYazi(fields, "arayanUid");
+                      String tip = alanYazi(fields, "tip");
+                      calanTip = tip.isEmpty() ? "sesli" : tip;
+                  }
+                  if (!sonArama.isEmpty() && !sonArama.equals(calanId)) {
+                      String kabulEdilen = AramaYardimci.prefs(this).getString("kabulEdilenArama", "");
+                      String reddedilen = AramaYardimci.prefs(this).getString("reddedilenArama", "");
+                      boolean kabul = sonKabul || sonArama.equals(kabulEdilen) || "kabul".equals(sonDurum);
+                      boolean red = sonArama.equals(reddedilen) || "reddedildi".equals(sonDurum);
+                      if (!kabul && !red) {
+                          AramaYardimci.cevapsizBildirim(this, sonArayanAd, sonTip);
+                      }
+                      AramaYardimci.bildirimiSil(this);
+                      sonArama = "";
+                      sonKabul = false;
+                  }
+                  if ("kabul".equals(sonDurum)) sonKabul = true;
+                  if (calanId.isEmpty()) {
+                      if (sonArama.isEmpty()) AramaYardimci.bildirimiSil(this);
+                      return;
+                  }
+                  if (!calanId.equals(sonArama)) {
+                      sonArama = calanId;
+                      sonArayanAd = calanAd;
+                      sonTip = calanTip;
+                      sonKabul = false;
+                      AramaYardimci.gelenBildirim(this, calanId, calanAd, calanTip, calanUid);
+                  }
+              }
+
+              private JSONObject sorguGovde(String uid) throws Exception {
+                  return sorguGovde("aramalar", esitFiltre("arananUid", uid), 20);
+              }
+
+              private JSONObject sorguGovde(String koleksiyon, JSONObject filtre, int limit) throws Exception {
+                  JSONObject govde = new JSONObject();
+                  JSONObject sq = new JSONObject();
+                  JSONArray from = new JSONArray();
+                  JSONObject f = new JSONObject();
+                  f.put("collectionId", koleksiyon);
+                  from.put(f);
+                  sq.put("from", from);
+                  JSONObject where = new JSONObject();
+                  where.put("fieldFilter", filtre);
+                  sq.put("where", where);
+                  sq.put("limit", limit);
+                  govde.put("structuredQuery", sq);
+                  return govde;
+              }
+
+              private JSONObject icerirFiltre(String alan, String deger) throws Exception {
+                  JSONObject field = new JSONObject();
+                  field.put("fieldPath", alan);
+                  JSONObject value = new JSONObject();
+                  value.put("stringValue", deger);
+                  JSONObject ff = new JSONObject();
+                  ff.put("field", field);
+                  ff.put("op", "ARRAY_CONTAINS");
+                  ff.put("value", value);
+                  return ff;
+              }
+
+              private String alanYazi(JSONObject fields, String... adlar) {
+                  for (String ad : adlar) {
+                      JSONObject o = fields.optJSONObject(ad);
+                      if (o == null) continue;
+                      String v = o.optString("stringValue", "");
+                      if (!v.isEmpty()) return v;
+                      v = o.optString("timestampValue", "");
+                      if (!v.isEmpty()) return v;
+                      v = o.optString("integerValue", "");
+                      if (!v.isEmpty()) return v;
+                  }
+                  return "";
+              }
+
+              private int okunmadiAl(JSONObject fields, String uid) {
+                  JSONObject o = fields.optJSONObject("okunmadi");
+                  if (o == null) return 0;
+                  JSONObject map = o.optJSONObject("mapValue");
+                  if (map == null) return 0;
+                  JSONObject ic = map.optJSONObject("fields");
+                  if (ic == null) return 0;
+                  JSONObject v = ic.optJSONObject(uid);
+                  if (v == null) return 0;
+                  try { return Integer.parseInt(v.optString("integerValue", "0")); }
+                  catch (Exception e) { return 0; }
+              }
+
+              private void mesajKontrol(String uid, String token) throws Exception {
+                  String cevap = AramaYardimci.http(
+                          "POST",
+                          "https://firestore.googleapis.com/v1/projects/" + AramaYardimci.PROJE + "/databases/(default)/documents:runQuery",
+                          sorguGovde("sohbetler", icerirFiltre("katilimcilar", uid), 50).toString(),
+                          "application/json",
+                          token
+                  );
+                  JSONArray arr = new JSONArray(cevap);
+                  int toplamOkunmadi = 0;
+                  StringBuilder imzalar = new StringBuilder();
+                  String yeniMesaj = "";
+                  for (int i = 0; i < arr.length(); i++) {
+                      JSONObject o = arr.optJSONObject(i);
+                      if (o == null) continue;
+                      JSONObject doc = o.optJSONObject("document");
+                      if (doc == null) continue;
+                      JSONObject fields = doc.optJSONObject("fields");
+                      if (fields == null) continue;
+                      String name = doc.optString("name", "");
+                      int slash = name.lastIndexOf('/');
+                      String sohbetId = slash >= 0 ? name.substring(slash + 1) : name;
+                      int okunmadi = okunmadiAl(fields, uid);
+                      toplamOkunmadi += okunmadi;
+                      String zaman = alanYazi(fields, "sonMesajZamani", "guncellemeZamani", "sonZaman", "guncelleme");
+                      String sonMesaj = alanYazi(fields, "sonMesaj", "mesaj");
+                      String gonderen = alanYazi(fields, "sonGonderen", "gonderenUid", "gonderen", "sonMesajGonderen");
+                      String imza = sohbetId + "|" + zaman + "|" + sonMesaj;
+                      imzalar.append(imza).append("\n");
+                      String eskiImzalar = AramaYardimci.prefs(this).getString("mesajImzalar", "");
+                      if (okunmadi > 0 && !uid.equals(gonderen) && !eskiImzalar.contains(imza)) {
+                          yeniMesaj = sonMesaj;
+                      }
+                  }
+                  android.content.SharedPreferences prefs = AramaYardimci.prefs(this);
+                  boolean ilk = !prefs.getBoolean("mesajBaslangic", false);
+                  int eskiToplam = prefs.getInt("sonOkunmadi", 0);
+                  boolean uygulamaAcik = prefs.getBoolean("uygulamaAcik", false);
+                  prefs.edit()
+                          .putBoolean("mesajBaslangic", true)
+                          .putInt("sonOkunmadi", toplamOkunmadi)
+                          .putString("mesajImzalar", imzalar.toString())
+                          .apply();
+                  AramaYardimci.rozetGuncelle(this, toplamOkunmadi);
+                  if (toplamOkunmadi == 0) AramaYardimci.mesajBildirimiSil(this);
+                  if (ilk || uygulamaAcik) return;
+                  if (!yeniMesaj.isEmpty() || toplamOkunmadi > eskiToplam) {
+                      AramaYardimci.mesajBildirim(this, yeniMesaj, toplamOkunmadi);
+                  }
+              }
+
+              private JSONObject esitFiltre(String alan, String deger) throws Exception {
+                  JSONObject field = new JSONObject();
+                  field.put("fieldPath", alan);
+                  JSONObject value = new JSONObject();
+                  value.put("stringValue", deger);
+                  JSONObject ff = new JSONObject();
+                  ff.put("field", field);
+                  ff.put("op", "EQUAL");
+                  ff.put("value", value);
+                  return ff;
+              }
+          }
+          EOF
+          cat > $BASE/GelenAramaActivity.java <<'EOF'
+          package com.dertotagi.sohbet;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.graphics.BitmapShader;
+          import android.graphics.Canvas;
+          import android.graphics.Paint;
+          import android.graphics.RectF;
+          import android.graphics.Shader;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.media.AudioAttributes;
+          import android.media.MediaPlayer;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.VibrationEffect;
+          import android.os.Vibrator;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.widget.Button;
+          import android.widget.FrameLayout;
+          import android.widget.ImageView;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import org.json.JSONObject;
+
+          public class GelenAramaActivity extends Activity {
+              private static String acikArama = "";
+              private String aramaId = "";
+              private String arayan = "";
+              private String arayanAd = "";
+              private String tip = "sesli";
+              private TextView kisi;
+              private TextView numaraView;
+              private ImageView avatarView;
+              private MediaPlayer zil;
+              private Vibrator titresim;
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private volatile boolean kapandi = false;
+
+              public static void baslat(Context c, String id, String arayanUid) {
+                  baslat(c, id, arayanUid, "", "sesli");
+              }
+
+              public static void baslat(Context c, String id, String arayanUid, String arayanAd, String tip) {
+                  if (id == null || id.isEmpty()) return;
+                  if (id.equals(acikArama)) return;
+                  Intent i = new Intent(c, GelenAramaActivity.class);
+                  i.putExtra("aramaId", id);
+                  i.putExtra("arayanUid", arayanUid == null ? "" : arayanUid);
+                  i.putExtra("arayanAd", arayanAd == null ? "" : arayanAd);
+                  i.putExtra("tip", tip == null ? "sesli" : tip);
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  try {
+                      c.startActivity(i);
+                  } catch (Exception e) {
+                      AramaYardimci.gelenBildirim(c, id, arayanAd, tip, arayanUid);
+                  }
+              }
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  aramaId = getIntent().getStringExtra("aramaId");
+                  if (aramaId == null) aramaId = "";
+                  arayan = getIntent().getStringExtra("arayanUid");
+                  if (arayan == null) arayan = "";
+                  arayanAd = getIntent().getStringExtra("arayanAd");
+                  if (arayanAd == null) arayanAd = "";
+                  tip = getIntent().getStringExtra("tip");
+                  if (tip == null || tip.isEmpty()) tip = "sesli";
+                  if (aramaId.isEmpty()) {
+                      finish();
+                      return;
+                  }
+                  acikArama = aramaId;
+                  AramaYardimci.bildirimiSil(this);
+                  if (Build.VERSION.SDK_INT >= 27) {
+                      setShowWhenLocked(true);
+                      setTurnScreenOn(true);
+                  }
+                  getWindow().addFlags(
+                          WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                                  | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                                  | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                                  | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                  );
+                  ekranKur();
+                  zilBaslat();
+                  kisiBilgisiAl();
+                  durumDinle();
+                  handler.postDelayed(new Runnable() {
+                      @Override
+                      public void run() {
+                          if (!kapandi) { kapandi = true; zilDurdur(); finish(); }
+                      }
+                  }, 55000);
+              }
+
+              @Override
+              public void onBackPressed() {
+                  reddet();
+              }
+
+              @Override
+              protected void onDestroy() {
+                  kapandi = true;
+                  zilDurdur();
+                  if (aramaId.equals(acikArama)) acikArama = "";
+                  super.onDestroy();
+              }
+              private void ekranKur() {
+                  float d = getResources().getDisplayMetrics().density;
+                  FrameLayout kok = new FrameLayout(this);
+                  kok.setBackgroundColor(Color.rgb(11, 6, 20));
+                  try {
+                      java.io.File arkaDosya = new java.io.File(getFilesDir(), "aramaArka.jpg");
+                      if (arkaDosya.exists()) {
+                          ImageView arka = new ImageView(this);
+                          arka.setImageBitmap(BitmapFactory.decodeFile(arkaDosya.getAbsolutePath()));
+                          arka.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                          kok.addView(arka, new FrameLayout.LayoutParams(-1, -1));
+                          View karart = new View(this);
+                          karart.setBackgroundColor(Color.argb(70, 0, 0, 0));
+                          kok.addView(karart, new FrameLayout.LayoutParams(-1, -1));
+                      }
+                  } catch (Exception ignored) {}
+                  LinearLayout ana = new LinearLayout(this);
+                  ana.setOrientation(LinearLayout.VERTICAL);
+                  ana.setGravity(Gravity.CENTER_HORIZONTAL);
+                  ana.setPadding((int) (24 * d), (int) (40 * d), (int) (24 * d), (int) (36 * d));
+                  View bos1 = new View(this);
+                  ana.addView(bos1, new LinearLayout.LayoutParams(-1, 0, 1f));
+                  TextView baslik = new TextView(this);
+                  baslik.setText("goruntulu".equals(tip) ? "Görüntülü arama" : "Sesli arama");
+                  baslik.setTextColor(Color.WHITE);
+                  baslik.setTextSize(17);
+                  baslik.setGravity(Gravity.CENTER);
+                  ana.addView(baslik, new LinearLayout.LayoutParams(-1, -2));
+                  avatarView = new ImageView(this);
+                  avatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                  GradientDrawable halka = new GradientDrawable();
+                  halka.setShape(GradientDrawable.OVAL);
+                  halka.setColor(Color.argb(90, 255, 255, 255));
+                  avatarView.setBackground(halka);
+                  LinearLayout.LayoutParams avP = new LinearLayout.LayoutParams((int) (150 * d), (int) (150 * d));
+                  avP.setMargins(0, (int) (22 * d), 0, (int) (18 * d));
+                  ana.addView(avatarView, avP);
+                  kisi = new TextView(this);
+                  kisi.setText(arayanAd.isEmpty() ? "Dert Ortağı" : arayanAd);
+                  kisi.setTextColor(Color.WHITE);
+                  kisi.setTextSize(34);
+                  kisi.setTypeface(Typeface.DEFAULT_BOLD);
+                  kisi.setGravity(Gravity.CENTER);
+                  ana.addView(kisi, new LinearLayout.LayoutParams(-1, -2));
+                  numaraView = new TextView(this);
+                  numaraView.setText("");
+                  numaraView.setTextColor(Color.WHITE);
+                  numaraView.setTextSize(18);
+                  numaraView.setGravity(Gravity.CENTER);
+                  numaraView.setPadding(0, (int) (6 * d), 0, 0);
+                  ana.addView(numaraView, new LinearLayout.LayoutParams(-1, -2));
+                  View bos2 = new View(this);
+                  ana.addView(bos2, new LinearLayout.LayoutParams(-1, 0, 1.4f));
+                  LinearLayout dugmeler = new LinearLayout(this);
+                  dugmeler.setOrientation(LinearLayout.HORIZONTAL);
+                  dugmeler.setGravity(Gravity.CENTER);
+                  dugmeler.addView(dugme(d, Color.rgb(220, 38, 38), "Reddet", true, new View.OnClickListener() {
+                      @Override public void onClick(View v) { reddet(); }
+                  }));
+                  View ara = new View(this);
+                  dugmeler.addView(ara, new LinearLayout.LayoutParams((int) (64 * d), 1));
+                  dugmeler.addView(dugme(d, Color.rgb(37, 211, 102), "Kabul et", false, new View.OnClickListener() {
+                      @Override public void onClick(View v) { kabulEt(); }
+                  }));
+                  ana.addView(dugmeler, new LinearLayout.LayoutParams(-1, -2));
+                  kok.addView(ana, new FrameLayout.LayoutParams(-1, -1));
+                  setContentView(kok);
+              }
+
+              private LinearLayout dugme(float d, int renk, String yazi, boolean ters, View.OnClickListener tik) {
+                  LinearLayout sutun = new LinearLayout(this);
+                  sutun.setOrientation(LinearLayout.VERTICAL);
+                  sutun.setGravity(Gravity.CENTER_HORIZONTAL);
+                  Button b = new Button(this);
+                  b.setText("\uD83D\uDCDE");
+                  b.setTextSize(30);
+                  b.setTextColor(Color.WHITE);
+                  b.setPadding(0, 0, 0, 0);
+                  GradientDrawable yuvarlak = new GradientDrawable();
+                  yuvarlak.setShape(GradientDrawable.OVAL);
+                  yuvarlak.setColor(renk);
+                  b.setBackground(yuvarlak);
+                  if (ters) b.setRotation(135f);
+                  b.setOnClickListener(tik);
+                  sutun.addView(b, new LinearLayout.LayoutParams((int) (78 * d), (int) (78 * d)));
+                  TextView etiket = new TextView(this);
+                  etiket.setText(yazi);
+                  etiket.setTextColor(Color.WHITE);
+                  etiket.setTextSize(15);
+                  etiket.setGravity(Gravity.CENTER);
+                  etiket.setPadding(0, (int) (8 * d), 0, 0);
+                  sutun.addView(etiket, new LinearLayout.LayoutParams(-2, -2));
+                  return sutun;
+              }
+
+              private Bitmap yuvarlakYap(Bitmap kaynak) {
+                  int boyut = Math.min(kaynak.getWidth(), kaynak.getHeight());
+                  Bitmap kirp = Bitmap.createBitmap(kaynak, (kaynak.getWidth() - boyut) / 2, (kaynak.getHeight() - boyut) / 2, boyut, boyut);
+                  Bitmap sonuc = Bitmap.createBitmap(boyut, boyut, Bitmap.Config.ARGB_8888);
+                  Canvas tuval = new Canvas(sonuc);
+                  Paint boya = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  boya.setShader(new BitmapShader(kirp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+                  tuval.drawOval(new RectF(0, 0, boyut, boyut), boya);
+                  return sonuc;
+              }
+
+              private void zilBaslat() {
+                  try {
+                      Uri uri = AramaYardimci.seciliSesUri(this, "aramaZilSesi", "arama");
+                      zil = new MediaPlayer();
+                      zil.setDataSource(this, uri);
+                      zil.setAudioAttributes(new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                              .build());
+                      zil.setLooping(true);
+                      zil.prepare();
+                      zil.start();
+                  } catch (Exception ignored) {}
+                  try {
+                      titresim = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                      long[] desen = {0, 700, 500, 700, 1000};
+                      if (titresim != null) {
+                          if (Build.VERSION.SDK_INT >= 26) {
+                              titresim.vibrate(VibrationEffect.createWaveform(desen, 0));
+                          } else {
+                              titresim.vibrate(desen, 0);
+                          }
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              private void zilDurdur() {
+                  try {
+                      if (zil != null) {
+                          zil.stop();
+                          zil.release();
+                          zil = null;
+                      }
+                  } catch (Exception ignored) {}
+                  try {
+                      if (titresim != null) titresim.cancel();
+                  } catch (Exception ignored) {}
+              }
+              private void kisiBilgisiAl() {
+                  if (arayan.isEmpty()) return;
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          try {
+                              String cevap = AramaYardimci.belgeAl(GelenAramaActivity.this, "kullanicilar/" + arayan);
+                              JSONObject o = new JSONObject(cevap);
+                              JSONObject fields = o.optJSONObject("fields");
+                              if (fields == null) return;
+                              String ad = alan(fields, "kullaniciAdi");
+                              if (ad.isEmpty()) ad = alan(fields, "ad");
+                              if (ad.isEmpty()) ad = alan(fields, "isim");
+                              String numara = alan(fields, "numara");
+                              if (numara.isEmpty()) numara = alan(fields, "numara12");
+                              final String adSon = ad;
+                              final String numaraSon = numara;
+                              String resim = alan(fields, "profilResmi");
+                              Bitmap avatarBmp = null;
+                              try {
+                                  if (resim.startsWith("data:")) {
+                                      String b64 = resim.substring(resim.indexOf(',') + 1);
+                                      byte[] bayt = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                                      avatarBmp = BitmapFactory.decodeByteArray(bayt, 0, bayt.length);
+                                  } else if (resim.startsWith("http")) {
+                                      java.io.InputStream akis = new java.net.URL(resim).openStream();
+                                      avatarBmp = BitmapFactory.decodeStream(akis);
+                                      akis.close();
+                                  }
+                                  if (avatarBmp != null) avatarBmp = yuvarlakYap(avatarBmp);
+                              } catch (Exception ignored) {}
+                              final Bitmap avatarSon = avatarBmp;
+                              handler.post(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      if (!adSon.isEmpty() && kisi != null) kisi.setText(adSon);
+                                      if (numaraView != null) numaraView.setText(numaraSon);
+                                      if (avatarSon != null && avatarView != null) avatarView.setImageBitmap(avatarSon);
+                                  }
+                              });
+                          } catch (Exception ignored) {}
+                      }
+                  }).start();
+              }
+
+              private String alan(JSONObject fields, String ad) {
+                  JSONObject o = fields.optJSONObject(ad);
+                  return o == null ? "" : o.optString("stringValue", "");
+              }
+
+              private void durumDinle() {
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          while (!kapandi) {
+                              try { Thread.sleep(2000); } catch (Exception ignored) {}
+                              if (kapandi) break;
+                              try {
+                                  String cevap = AramaYardimci.belgeAl(GelenAramaActivity.this, "aramalar/" + aramaId);
+                                  JSONObject o = new JSONObject(cevap);
+                                  JSONObject fields = o.optJSONObject("fields");
+                                  String durum = fields == null ? "" : alan(fields, "durum");
+                                  if (!"bekliyor".equals(durum)) {
+                                      handler.post(new Runnable() {
+                                          @Override
+                                          public void run() { finish(); }
+                                      });
+                                      break;
+                                  }
+                              } catch (Exception e) {
+                                  String mesaj = e.getMessage() == null ? "" : e.getMessage();
+                                  if (mesaj.contains("HTTP 404")) {
+                                      handler.post(new Runnable() {
+                                          @Override
+                                          public void run() { finish(); }
+                                      });
+                                      break;
+                                  }
+                              }
+                          }
+                      }
+                  }).start();
+              }
+
+              private void kabulEt() {
+                  if (kapandi) return;
+                  kapandi = true;
+                  zilDurdur();
+                  AramaYardimci.bildirimiSil(this);
+                  AramaYardimci.prefs(this).edit().putString("kabulEdilenArama", aramaId).apply();
+                  Intent i = new Intent(this, MainActivity.class);
+                  i.putExtra("url", "https://yc818791-debug.github.io/Sohbet/arama.html?aramaId=" + aramaId + "&rol=aranan");
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  startActivity(i);
+                  finish();
+              }
+
+              private void reddet() {
+                  if (kapandi) return;
+                  kapandi = true;
+                  zilDurdur();
+                  AramaYardimci.bildirimiSil(this);
+                  AramaYardimci.prefs(this).edit().putString("reddedilenArama", aramaId).apply();
+                  final String id = aramaId;
+                  final Context app = getApplicationContext();
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          try { AramaYardimci.durumGuncelle(app, id, "reddedildi"); } catch (Exception ignored) {}
+                      }
+                  }).start();
+                  finish();
+              }
+          }
+          EOF
+      - name: Zil sesleri
+        run: |
+          python3 <<'PY'
+          import math, os, random, struct, wave
+          random.seed(7)
+          SR = 44100
+
+          class Ses:
+              def __init__(self, sure):
+                  self.buf = [0.0] * int(SR * sure)
+
+              def nota(self, f, bas, sure, amp=0.25, dalga="sine", kayma=None, harmonikler=((2, 0.3),), zarf="decay"):
+                  bas_i = int(bas * SR)
+                  n = int(sure * SR)
+                  faz = 0.0
+                  for i in range(n):
+                      idx = bas_i + i
+                      if idx >= len(self.buf):
+                          break
+                      t = i / SR
+                      oran = i / max(1, n)
+                      frekans = f * ((kayma / f) ** oran) if kayma else f
+                      faz += 2 * math.pi * frekans / SR
+                      if zarf == "sustain":
+                          env = min(1.0, t / 0.03) * min(1.0, max(0.0, (sure - t) / 0.08))
+                      else:
+                          env = min(1.0, t / 0.012) * math.exp(-3.2 * oran)
+                      toplam = 0.0
+                      for carpan, h_amp in [(1, 1.0)] + list(harmonikler):
+                          ph = faz * carpan
+                          if dalga == "triangle":
+                              deger = 2 / math.pi * math.asin(math.sin(ph))
+                          elif dalga == "square":
+                              deger = math.tanh(2.2 * math.sin(ph))
+                          elif dalga == "saw":
+                              deger = 2 * ((ph / (2 * math.pi)) % 1) - 1
+                              deger = math.tanh(1.4 * deger)
+                          else:
+                              deger = math.sin(ph)
+                          toplam += h_amp * deger
+                      self.buf[idx] += amp * env * toplam
+
+              def gurultu(self, bas, sure, amp, tur, f1, f2=None):
+                  bas_i = int(bas * SR)
+                  n = int(sure * SR)
+                  alcak = 0.0
+                  alcak2 = 0.0
+                  for i in range(n):
+                      idx = bas_i + i
+                      if idx >= len(self.buf):
+                          break
+                      t = i / SR
+                      oran = i / max(1, n)
+                      frekans = f1 * (((f2 or f1) / f1) ** oran)
+                      alpha = 1 - math.exp(-2 * math.pi * max(40, min(12000, frekans)) / SR)
+                      x = random.uniform(-1, 1)
+                      alcak += alpha * (x - alcak)
+                      if tur == "lowpass":
+                          deger = alcak * 2.2
+                      elif tur == "highpass":
+                          deger = (x - alcak) * 0.8
+                      else:
+                          alpha2 = 1 - math.exp(-2 * math.pi * max(40, frekans / 3) / SR)
+                          alcak2 += alpha2 * (x - alcak2)
+                          deger = (alcak - alcak2) * 2.4
+                      env = min(1.0, t / 0.03) * math.exp(-2.4 * oran)
+                      self.buf[idx] += amp * env * deger
+
+              def melodi(self, notalar, bas, adim, amp=0.25, dalga="sine", harmonikler=((2, 0.3),), sure_carpan=1.6):
+                  for i, f in enumerate(notalar):
+                      if f:
+                          self.nota(f, bas + i * adim, adim * sure_carpan, amp, dalga, None, harmonikler)
+
+              def yeniNota(self, f1, f2, bas, sure, amp, tiniNo):
+                  tinilar = [
+                      ([(1,1,1),(3.9,.18,.35),(9.8,.05,.15)], .30, False),
+                      ([(1,1,1),(2.76,.35,.6),(5.4,.12,.3)], .55, False),
+                      ([(1,1,1),(2,.45,.7),(3,.18,.45),(4,.08,.3)], .50, False),
+                      ([(1,1,1),(2,.25,1),(3,.08,1)], .30, True),
+                      ([(1,1,1),(3,.28,1)], .30, True),
+                      ([(1,1,1),(4,.30,.35),(10,.08,.15)], .20, False),
+                      ([(1,1,1),(2,.06,1)], .30, True),
+                      ([(1,1,1),(2,.15,.5)], .10, False),
+                      ([(1,1,1),(2,.50,.6),(3,.25,.4),(4,.10,.25)], .38, False),
+                      ([(1,1,1),(2,.40,1),(3,.20,1),(4,.10,1)], .30, True)]
+                  harmonikler, tau, sus = tinilar[tiniNo]
+                  uzunluk = sure if sus else min(max(sure, tau * 4), 1.6)
+                  bas_i = int(bas * SR)
+                  n = int(uzunluk * SR)
+                  faz = 0.0
+                  for i in range(n):
+                      idx = bas_i + i
+                      if idx >= len(self.buf):
+                          break
+                      tt = i / SR
+                      frekans = f1 * ((f2 / f1) ** min(1.0, tt / max(.01, sure))) if f2 != f1 else f1
+                      faz += 2 * math.pi * frekans / SR
+                      toplam = 0.0
+                      for carpan, h_amp, tau_carpan in harmonikler:
+                          if sus:
+                              env = min(1.0, tt / .008) * min(1.0, max(0.0, (sure - tt) / .04))
+                          else:
+                              env = min(1.0, tt / .005) * math.exp(-tt / (tau * tau_carpan))
+                          toplam += h_amp * env * math.sin(carpan * faz)
+                      self.buf[idx] += amp * toplam
+
+              def yaz(self, yol):
+                  tepe = max(0.001, max(abs(x) for x in self.buf))
+                  olcek = 0.9 / tepe
+                  kareler = b"".join(struct.pack("<h", int(max(-1, min(1, x * olcek)) * 32767)) for x in self.buf)
+                  w = wave.open(yol, "wb")
+                  w.setnchannels(1)
+                  w.setsampwidth(2)
+                  w.setframerate(SR)
+                  w.writeframes(kareler)
+                  w.close()
+
+          # Gercek telefon ve uygulama sesleri: kullanim sirasina gore 50 arama + 50 mesaj
+          ARAMA_SESLERI = [['WhatsApp arama', 0, 0.21, '76:.5 79:.5 83:.5 88:1 83:.5 79:.5 76:1 74:.5 76:.5 79:1.5 0:.5'], ['iPhone Reflection', 1, 0.24, '88:.5 86:.5 83:1 86:.5 88:.5 91:1 88:.5 86:.5 83:1.5 0:.5'], ['Samsung Over the Horizon', 2, 0.3, '72:1 76:1 79:1.5 76:.5 81:1 79:1 76:2 74:1 72:1.5'], ['iPhone Marimba', 0, 0.18, '55+71:.5 79:.5 79:.5 71:.5 79:.5 83:.5 79:.5 71:.5 83:.5 79:.5 71:.5 79:1 0:1'], ['Xiaomi Mi', 8, 0.22, '72:.5 74:.5 76:1 79:.5 76:.5 74:1 72:.5 74:.5 69:1.5 0:.5'], ['OPPO Calm', 2, 0.32, '60+64:.5 67:.5 72:1 71:.5 67:.5 64:1.5 62:.5 64:1'], ['vivo varsayılan', 0, 0.22, '74:.5 76:.5 79:1 76:.5 74:.5 72:1 74:.5 79:.5 76:1.5'], ['Nokia Tune', 8, 0.2, '76:.75 74:.75 66:.5 68:1 73:.75 71:.75 62:.5 64:1 71:.75 69:.75 61:.5 64:1 69:2'], ['Messenger arama', 0, 0.2, '79:.5 76:.5 79:.5 76:.5 81:1 79:.5 76:1 74:.5 76:1.5'], ['Instagram arama', 3, 0.22, '76:.5 79:.5 84:1 83:.5 79:.5 76:1 79:.5 84:1.5'], ['Telegram arama', 0, 0.2, '72:.5 76:.5 79:.5 76:.5 81:1 79:.5 76:.5 74:1 72:1.5'], ['iPhone Opening', 0, 0.2, '72:.5 76:.5 79:.5 84:.5 79:.5 76:.5 81:.5 84:1 79:.5 76:1 0:.5'], ['POCO', 3, 0.18, '69:.5 72:.5 76:.5 79:.5 76:.5 72:.5 74:.5 76:1 79:.5 76:1'], ['Redmi', 8, 0.22, '69:.5 72:1 74:.5 76:1 74:.5 72:.5 69:1.5 0:.5'], ['realme', 3, 0.2, '74:.5 74:.5 79:1 76:.5 74:.5 72:1 74:.5 79:1.5'], ['Huawei varsayılan', 2, 0.3, '64:1 67:1 72:1.5 71:.5 67:1 64:1 62:1.5'], ['HONOR varsayılan', 1, 0.26, '76:1 79:.5 84:1 83:.5 79:1 76:1.5 0:.5'], ['OnePlus Tune', 3, 0.2, '72:.5 76:.5 79:1 84:.5 79:.5 76:1 74:.5 72:1.5'], ['Pixel Your New Adventure', 5, 0.22, '72:.5 76:.5 79:.5 76:.5 81:.5 79:.5 76:1 74:.5 72:1'], ['Motorola Hello Moto', 3, 0.24, '76:.5 79:.5 81:1 0:.5 79:.5 76:1.5 0:.5'], ['WeChat arama', 0, 0.22, '79:.5 76:.5 74:1 76:.5 79:.5 81:1 79:.5 76:1.5'], ['Snapchat arama', 7, 0.2, '72>84:.5 79:.5 84:.5 88:1 84:.5 79:1'], ['Skype arama', 3, 0.2, '72:.5 76:.5 79:.5 84:1 79:.5 84:.5 88:1.5'], ['Discord arama', 3, 0.18, '76:.5 79:.5 84:.5 79:.5 76:.5 74:.5 76:1 79:1'], ['Teams arama', 0, 0.24, '67:.5 72:.5 76:1 74:.5 72:.5 67:1 69:.5 72:1.5'], ['Zoom arama', 2, 0.28, '72:1 76:1 79:1 76:1 72:2'], ['Viber arama', 0, 0.2, '81:.5 79:.5 76:1 79:.5 81:.5 84:1 81:.5 79:1'], ['Signal arama', 1, 0.26, '84:1 79:1 76:1 79:1.5 0:.5'], ['LINE arama', 5, 0.2, '84:.5 81:.5 79:.5 81:.5 84:1 81:.5 79:1'], ['KakaoTalk arama', 5, 0.2, '79:.5 84:.5 79:.5 84:.5 88:1 84:.5 79:1'], ['imo arama', 3, 0.2, '74:.5 79:.5 74:.5 79:.5 81:1 79:.5 74:1'], ['Botim arama', 3, 0.22, '76:.5 74:.5 72:1 74:.5 76:.5 79:1 76:1.5'], ['Samsung klasik', 3, 0.2, '79:.5 84:.5 83:.5 79:.5 76:1 79:.5 84:1.5'], ['Sony Ericsson', 4, 0.18, '72:.5 76:.5 79:.5 84:.5 79:.5 76:.5 72:1 0:.5 72:.5 76:1'], ["LG Life's Good", 2, 0.26, '67:1 72:1 71:.5 67:.5 69:1 67:1.5'], ['HTC varsayılan', 3, 0.22, '69:.5 76:.5 74:.5 72:1 74:.5 76:1.5'], ['BlackBerry Classic', 1, 0.24, '79:1 0:.5 79:1 0:.5 84:1.5 0:.5'], ['Google Nexus', 3, 0.22, '72:.5 67:.5 72:.5 76:1 74:.5 72:1.5'], ['Android klasik', 3, 0.2, '76:.5 72:.5 76:.5 79:1 76:.5 72:1'], ['TECNO varsayılan', 3, 0.18, '72:.5 74:.5 76:.5 74:.5 79:.5 76:.5 74:1 72:1'], ['Infinix varsayılan', 3, 0.18, '74:.5 76:.5 79:.5 81:.5 79:.5 76:.5 74:1 76:1'], ['itel varsayılan', 0, 0.22, '72:.5 76:1 74:.5 72:1 69:.5 72:1.5'], ['Nothing Glyph', 4, 0.16, '84:.5 0:.5 84:.5 0:.5 79:.5 0:.5 84:1 0:1'], ['ASUS ZenFone', 2, 0.26, '64:1 69:1 72:1 71:.5 69:.5 64:1.5'], ['Sony Xperia', 8, 0.22, '76:.5 71:.5 76:.5 79:1 76:.5 71:1 69:1.5'], ['HMD Nokia', 8, 0.2, '76:.75 74:.75 66:.5 68:1 73:.75 71:.75 62:.5 64:2'], ['Alcatel varsayılan', 3, 0.2, '72:.5 74:.5 76:.5 79:1 76:.5 74:1'], ['ZTE varsayılan', 0, 0.22, '79:.5 81:.5 84:1 81:.5 79:.5 76:1.5'], ['Lenovo varsayılan', 2, 0.26, '60+67:1 72:1 71:.5 67:.5 64:1.5'], ['Klasik telefon zili', 1, 0.45, '91:.25 88:.25 91:.25 88:.25 91:.25 88:.25 91:.25 88:.25 0:1 91:.25 88:.25 91:.25 88:.25 91:.25 88:.25 91:.25 88:.25']]
+          MESAJ_SESLERI = [['WhatsApp', 0, 0.16, '88:.4 84:1.2'], ['Instagram DM', 7, 0.14, '84>79:.4 88:1'], ['iPhone Note', 0, 0.2, '88:2'], ['Samsung Spaceline', 1, 0.18, '84:.5 88:1.5'], ['Messenger', 1, 0.16, '76>84:.3 88:1.2'], ['Telegram', 0, 0.15, '79:.5 84:.5 88:1.2'], ['iPhone Tri-tone', 1, 0.16, '84:.5 88:.5 91:1.5'], ['Samsung Whistle', 6, 0.22, '91>95:1 95>91:1.2'], ['Xiaomi bildirim', 5, 0.16, '91>84:1'], ['OPPO bildirim', 1, 0.18, '86:.5 91:1.2'], ['vivo bildirim', 0, 0.16, '84:.5 86:.5 88:1'], ['TikTok', 3, 0.14, '79:.5 84:1'], ['Snapchat', 7, 0.16, '72>84:.8'], ['WeChat', 0, 0.16, '84:.5 79:1.2'], ['Facebook', 1, 0.16, '79:.5 84:.5 88:1'], ['iPhone Rebound', 0, 0.18, '86:.5 81:1.2'], ['POCO / Redmi bildirim', 5, 0.14, '88:.4 84:.4 88:1'], ['realme bildirim', 3, 0.15, '81:.5 88:1'], ['Huawei bildirim', 2, 0.18, '76:.5 84:1.2'], ['HONOR bildirim', 1, 0.18, '88:.5 84:1.2'], ['Discord', 3, 0.14, '76:.4 81:1'], ['Gmail', 1, 0.16, '79:.5 84:1.2'], ['YouTube', 3, 0.15, '72:.5 79:1'], ['X bildirim', 5, 0.13, '88>91:.4 91>88:.6'], ['Skype mesaj', 7, 0.15, '69>81:.7'], ['Teams mesaj', 0, 0.15, '72:.4 76:.4 79:1'], ['Slack', 8, 0.16, '64:.4 0:.3 64:.4 69:.8'], ['Signal', 1, 0.17, '86:1.4'], ['Viber', 0, 0.15, '81:.4 84:.4 88:1'], ['LINE', 5, 0.14, '88:.4 84:.4 81:1'], ['KakaoTalk', 5, 0.14, '84:.4 88:.4 84:1'], ['Nokia SMS (Morse)', 4, 0.07, '93:1 0:1 93:1 0:1 93:1 0:2 93:3 0:1 93:3 0:2 93:1 0:1 93:1 0:1 93:1'], ['Pixel bildirim', 5, 0.15, '79:.4 84:.4 79:1'], ['Motorola Droid', 3, 0.18, '52:1 45:2'], ['OnePlus bildirim', 3, 0.15, '76:.4 83:1'], ['TECNO bildirim', 3, 0.14, '79:.4 76:.4 84:1'], ['Infinix bildirim', 3, 0.14, '81:.4 79:.4 86:1'], ['itel bildirim', 0, 0.16, '76:.5 84:1'], ['Sony Xperia bildirim', 8, 0.16, '83:.5 79:1.2'], ['LG bildirim', 2, 0.17, '72:.5 79:1.2'], ['HTC bildirim', 3, 0.15, '74:.4 81:1'], ['BlackBerry mesaj', 4, 0.14, '88:.4 0:.3 88:.8'], ['Android klasik bildirim', 3, 0.15, '72:.4 76:.4 72:1'], ['Nothing bildirim', 4, 0.14, '91:.4 0:.4 91:.6'], ['ASUS bildirim', 2, 0.17, '69:.5 76:1.2'], ['HMD Nokia bildirim', 4, 0.14, '93:.6'], ['Alcatel bildirim', 3, 0.15, '76:.4 79:.4 84:1'], ['ZTE bildirim', 0, 0.16, '81:.5 86:1'], ['Lenovo bildirim', 2, 0.17, '67:.5 74:1.2'], ['Klasik SMS bip', 4, 0.16, '88:.5 0:.3 88:.8']]
+
+          def ses_uret(tip, no):
+              ad, tini, tempo, notalar = (ARAMA_SESLERI if tip == "arama" else MESAJ_SESLERI)[no - 1]
+              olaylar = []
+              zaman = 0.0
+              for tok in notalar.split(" "):
+                  nota, vurus = tok.split(":")
+                  sure = float(vurus) * tempo
+                  if nota != "0":
+                      tekler = nota.split("+")
+                      amp = .30 / math.sqrt(len(tekler))
+                      for tek in tekler:
+                          parca = tek.split(">")
+                          m1 = int(parca[0])
+                          m2 = int(parca[1]) if len(parca) > 1 else m1
+                          f1 = 440 * 2 ** ((m1 - 69) / 12)
+                          f2 = 440 * 2 ** ((m2 - 69) / 12)
+                          olaylar.append((f1, f2, zaman, sure, amp, tini))
+                  zaman += sure
+              ses = Ses(zaman + (1.2 if tip == "arama" else .8))
+              for f1, f2, bas, sure, amp, tiniNo in olaylar:
+                  ses.yeniNota(f1, f2, bas, sure, amp, tiniNo)
+              return ses
+
+          def tum_sesler():
+              sesler = {}
+              for tip in ("arama", "mesaj"):
+                  for no in range(1, 51):
+                      sesler[tip + str(no)] = ses_uret(tip, no)
+              return sesler
+
+          os.makedirs("android/app/src/main/res/raw", exist_ok=True)
+          for ad, ses in tum_sesler().items():
+              ses.yaz("android/app/src/main/res/raw/" + ad + ".wav")
+          print("100 gercek telefon ve uygulama sesi tamam")
+          PY
+      - name: Ikon ve uygulama adi
+        run: |
+          pip install --quiet pillow
+          python3 <<'PY'
+          from PIL import Image, ImageDraw
+          import glob, os, re
+          logos = glob.glob("Meta_AI_*.webp") + glob.glob("icon.png")
+          if not logos:
+              raise SystemExit("logo yok")
+          img = Image.open(logos[0]).convert("RGBA")
+          w, h = img.size
+          img = img.crop((int(w*0.07), int(h*0.07), int(w*0.93), int(h*0.93)))
+          res_list = [p for p in glob.glob("**/src/main/res", recursive=True) if "node_modules" not in p]
+          if not res_list:
+              raise SystemExit("android res yok")
+          res_list = [p for p in res_list if "app/src/main/res" in p] or res_list
+          res = res_list[0]
+          sizes = {"mdpi":48, "hdpi":72, "xhdpi":96, "xxhdpi":144, "xxxhdpi":192}
+          fg = {"mdpi":108, "hdpi":162, "xhdpi":216, "xxhdpi":324, "xxxhdpi":432}
+          for d, s in sizes.items():
+              folder = os.path.join(res, "mipmap-" + d)
+              os.makedirs(folder, exist_ok=True)
+              img.resize((s, s), Image.LANCZOS).save(os.path.join(folder, "ic_launcher.png"))
+              round_img = img.resize((s, s), Image.LANCZOS)
+              mask = Image.new("L", (s, s), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, s, s), fill=255)
+              round_img.putalpha(mask)
+              round_img.save(os.path.join(folder, "ic_launcher_round.png"))
+              f = fg[d]
+              img.resize((f, f), Image.LANCZOS).save(os.path.join(folder, "ic_launcher_foreground.png"))
+          strings = os.path.join(res, "values", "strings.xml")
+          if os.path.exists(strings):
+              text = open(strings, encoding="utf-8").read()
+              text = re.sub(r'(<string name="app_name">).*?(</string>)', r'\g<1>Dert Ortağı\g<2>', text)
+              text = text.replace("Dert Ortigi", "Dert Ortağı")
+              open(strings, "w", encoding="utf-8").write(text)
+          bg = os.path.join(res, "values", "ic_launcher_background.xml")
+          if os.path.exists(bg):
+              text = open(bg, encoding="utf-8").read()
+              text = re.sub(r'#[0-9A-Fa-f]{6}', '#0A1030', text)
+              open(bg, "w", encoding="utf-8").write(text)
+          print("ikon tamam")
+          PY
+      - name: APK olustur
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dert-ortagi-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: APK sabit linke koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk dert-ortagi.apk
+          gh release view uygulama >/dev/null 2>&1 || gh release create uygulama --title "Dert Ortağı" --notes "Son sürüm"
+          gh release upload uygulama dert-ortagi.apk --clobber
