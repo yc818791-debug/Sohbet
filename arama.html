@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arama</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#111;color:#fff;height:100dvh;overflow:hidden}
+#arkaPlan{position:fixed;inset:0;background-size:cover;background-position:center;filter:brightness(.55)}
+#uzakVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}
+#yerelVideo{position:fixed;right:16px;bottom:128px;width:112px;height:164px;object-fit:cover;border-radius:20px;border:2px solid rgba(255,255,255,.75);box-shadow:0 8px 26px rgba(0,0,0,.5);z-index:6;background:#263238;transform:scaleX(-1);display:none;cursor:pointer}
+body.degisti #yerelVideo{inset:0;width:100%;height:100%;border:0;border-radius:0;bottom:auto;right:auto;z-index:1}
+body.degisti #uzakVideo{inset:auto;right:16px;bottom:128px;width:112px;height:164px;border-radius:20px;border:2px solid rgba(255,255,255,.75);box-shadow:0 8px 26px rgba(0,0,0,.5);z-index:6;cursor:pointer}
+#bekleme{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:3}
+#avatar{width:132px;height:132px;border-radius:50%;background:#546e7a;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:bold;overflow:hidden}
+#avatar img{width:100%;height:100%;object-fit:cover}
+#kisiAdi{font-size:31px;font-weight:bold;margin-top:22px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#durum{color:#eceff1;margin-top:9px;font-size:17px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#ustBilgi{position:fixed;top:0;left:0;right:0;padding:16px 18px 26px;text-align:left;z-index:5;display:none;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none}
+#ustAd{font-size:21px;font-weight:bold;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+#sure{color:#eceff1;margin-top:4px;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.kontroller{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-end;gap:12px;padding:34px 10px calc(16px + env(safe-area-inset-bottom));z-index:8;background:linear-gradient(transparent,rgba(11,20,26,.94) 38%)}
+.kontrol{text-align:center;font-size:11px;color:#aebac1}
+.kontrolBtn{width:56px;height:56px;border:0;border-radius:50%;background:#233138;color:#fff;padding:16px;display:block;margin:0 auto 6px}
+.kontrolBtn svg{width:100%;height:100%}
+.kontrolBtn.aktif{background:#25d366;color:#fff}
+.kontrolBtn.kapali{background:#e53935;color:#fff}
+#bitirBtn{background:#e53935;color:#fff;width:66px;height:66px;padding:19px}
+#grupVideolar{position:fixed;inset:0;display:none;gap:6px;padding:72px 6px 126px;z-index:2;background:#0b141a}
+.grupKutu{position:relative;background-color:#1f2c34;background-size:cover;background-position:center;border-radius:18px;overflow:hidden;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
+#yerelKutu{order:99}
+#yerelKutu #yerelVideo{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;bottom:auto;right:auto;z-index:1;cursor:default}
+#yerelAvatar{position:absolute;z-index:0}
+.grupVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.grupAvatar{width:92px;height:92px;border-radius:50%;background:#546e7a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:bold;overflow:hidden;z-index:1}
+.grupAvatar img{width:100%;height:100%;object-fit:cover}
+.grupAd{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(0,0,0,.55);color:#fff;padding:4px 9px;border-radius:12px;font-size:13px;font-weight:bold;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kisilerPanel{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:30}
+.kisilerSheet{background:#fff;color:#263238;width:100%;max-height:82dvh;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px}
+.kisilerUst{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.kisilerUst b{font-size:19px}
+#kisilerKapat{width:38px;height:38px;border:0;border-radius:50%;background:#eceff1;font-size:17px}
+.kisiSatir{display:flex;align-items:center;gap:12px;background:#eceff1;border-radius:16px;padding:11px;margin-bottom:10px}
+.kisiAvatar{width:46px;height:46px;border-radius:50%;background:#b0bec5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;overflow:hidden;flex:0 0 46px}
+.kisiAvatar img{width:100%;height:100%;object-fit:cover}
+.kisiAd{flex:1;font-weight:bold;font-size:16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ekleBtn{border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:bold;padding:11px 16px;font-size:15px}
+.ekleBtn:disabled{background:#b0bec5}
+.bos{text-align:center;color:#78909c;padding:30px 16px;line-height:1.6}
+@media (max-width:420px){.kontroller{gap:7px;padding:22px 6px 30px}.kontrol{font-size:10px}.kontrolBtn{width:50px;height:50px;padding:14px}#bitirBtn{width:56px;height:56px;padding:16px}}
+</style>
+</head>
+<body>
+
+<div id="arkaPlan"></div>
+<video id="uzakVideo" autoplay playsinline></video>
+<video id="yerelVideo" autoplay playsinline muted></video>
+<div id="grupVideolar"></div>
+
+<div id="bekleme">
+  <div id="avatar">?</div>
+  <div id="kisiAdi">Yükleniyor...</div>
+  <div id="durum">Bağlanıyor...</div>
+</div>
+
+<div id="ustBilgi">
+  <div id="ustAd"></div>
+  <div id="sure">00:00</div>
+</div>
+
+<div class="kontroller">
+  <div class="kontrol">
+    <button class="kontrolBtn" id="mikrofonBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+    </button>Mikrofon
+  </div>
+  <div class="kontrol">
+    <button class="kontrolBtn" id="hoparlorBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+    </button>Hoparlör
+  </div>
+  <div class="kontrol">
+    <button class="kontrolBtn" id="kisiEkleBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="4"/><path d="M2 21c0-4 3.5-6 8-6 2 0 3.8.5 5.2 1.4M19 14v6M16 17h6"/></svg>
+    </button>Kişi Ekle
+  </div>
+  <div class="kontrol" id="kameraKontrol">
+    <button class="kontrolBtn" id="kameraBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-3v10l-7-3z"/></svg>
+    </button>Kamera
+  </div>
+  <div class="kontrol" id="cevirKontrol">
+    <button class="kontrolBtn" id="cevirBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg>
+    </button>Çevir
+  </div>
+  <div class="kontrol">
+    <button class="kontrolBtn" id="bitirBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" transform="rotate(135 12 12)"/></svg>
+    </button>Bitir
+  </div>
+</div>
+
+<div id="kisilerPanel">
+  <div class="kisilerSheet">
+    <div class="kisilerUst"><b>Kişi Ekle</b><button id="kisilerKapat">✕</button></div>
+    <div id="kisilerListe"><div class="bos">Yükleniyor...</div></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, where, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, increment, runTransaction, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDQ-NTfr34eqvmAGbfiDHHSEBXdho9se-w",
+  authDomain: "gizlisohbet-344ac.firebaseapp.com",
+  projectId: "gizlisohbet-344ac"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+const parametre = new URLSearchParams(location.search);
+let aramaId = parametre.get("aramaId");
+const rol = parametre.get("rol");
+let hedefUid = parametre.get("hedefUid");
+let tip = parametre.get("tip") || "sesli";
+let grupId = parametre.get("grupId");
+const arayanMiyim = rol !== "aranan";
+
+let benimUid = null;
+let ben = {};
+let kisi = {};
+let pc = null;
+let yerelAkis = null;
+let uzakAkis = null;
+let adayKuyrugu = [];
+let bittiMi = false;
+let baglandiMi = false;
+let cevapsizYazildi = false;
+let sureBaslangic = null;
+let sureZamanlayici = null;
+let ucretZamanlayici = null;
+let kopmaZamanlayici = null;
+let zilZamanlayici = null;
+let sesCtx = null;
+let onKamera = true;
+let ceviriliyor = false;
+let hoparlorAcik = false;
+let dinleyiciler = [];
+let grupMu = false;
+let grupBaglandiMi = false;
+let odaId = null;
+let odaKapandi = false;
+let grupAdi = "";
+let odaKatilimcilar = [];
+let aktifKatilimcilar = [];
+let ucretOdeyenUid = null;
+let gecisYapiliyor = false;
+const esler = new Map();
+const davetler = new Map();
+const davetEdilenler = new Set();
+let arkadaslarCache = null;
+
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function adAl(k){ return k?.kullaniciAdi || k?.ad || k?.isim || k?.kullanici || "Kullanıcı"; }
+function avatarHtml(k){
+  const r = k?.profilResmi || "";
+  if (r.startsWith("data:") || r.startsWith("http")) return `<img src="${esc(r)}">`;
+  if (r) return esc(r);
+  return esc(adAl(k).charAt(0).toLocaleUpperCase("tr"));
+}
+function durumYaz(yazi){ $("durum").textContent = yazi; }
+function hoparlorUygula(){
+  try { window.DertOrtagiAndroid && DertOrtagiAndroid.hoparlor(hoparlorAcik); } catch(e){}
+}
+function sesNormal(){
+  try { window.DertOrtagiAndroid && DertOrtagiAndroid.sesNormal(); } catch(e){}
+}
+
+function zilCal(){
+  zilDurdur();
+  const bip = () => {
+    try {
+      if (!sesCtx) sesCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (sesCtx.state === "suspended") sesCtx.resume();
+      const osc = sesCtx.createOscillator();
+      const gain = sesCtx.createGain();
+      osc.frequency.value = 440;
+      gain.gain.setValueAtTime(0.08, sesCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, sesCtx.currentTime + 1);
+      osc.connect(gain).connect(sesCtx.destination);
+      osc.start();
+      osc.stop(sesCtx.currentTime + 1);
+    } catch(e){}
+  };
+  bip();
+  zilZamanlayici = setInterval(bip, 3000);
+}
+function zilDurdur(){
+  if (zilZamanlayici) { clearInterval(zilZamanlayici); zilZamanlayici = null; }
+}
+
+let fiyatlar = {sesliDakika:6, goruntuluDakika:12};
+function dakikaUcreti(){ return Number(tip === "goruntulu" ? (fiyatlar.goruntuluDakika ?? 12) : (fiyatlar.sesliDakika ?? 6)); }
+function paketAktifMi(v){
+  const simdi = Date.now();
+  return Number(v.aramaPaketBitis || 0) > simdi || Number(v.hepsiPaketBitis || 0) > simdi;
+}
+async function bakiyeYeterliMi(){
+  try {
+    const snap = await getDoc(doc(db,"kullanicilar",benimUid));
+    ben = snap.exists() ? snap.data() : {};
+  } catch(e){}
+  return paketAktifMi(ben) || Number(ben.bakiye || 0) >= dakikaUcreti();
+}
+async function ucretKes(){
+  if (bittiMi) return;
+  if (grupMu ? ucretOdeyenUid !== benimUid : !arayanMiyim) return;
+  try {
+    await runTransaction(db, async tx => {
+      const ref = doc(db,"kullanicilar",benimUid);
+      const snap = await tx.get(ref);
+      const v = snap.exists() ? snap.data() : {};
+      if (paketAktifMi(v)) return;
+      const bakiye = Number(v.bakiye || 0);
+      if (bakiye < dakikaUcreti()) throw new Error("yetersiz");
+      tx.update(ref, {bakiye: bakiye - dakikaUcreti()});
+      localStorage.setItem("bakiyeSon", bakiye - dakikaUcreti());
+    });
+  } catch(e) {
+    if (e.message === "yetersiz") {
+      if (aramaId && !grupMu) { try { await updateDoc(doc(db,"aramalar",aramaId), {durum:"bitti"}); } catch(err){} }
+      aramaBitir("Bakiyen bitti", false);
+    } else if (!bittiMi) {
+      setTimeout(ucretKes, 15000);
+    }
+  }
+}
+function ucretBaslat(){
+  if (ucretZamanlayici) return;
+  if (grupMu ? (ucretOdeyenUid !== benimUid || !grupBaglandiMi) : !arayanMiyim) return;
+  ucretKes();
+  ucretZamanlayici = setInterval(ucretKes, 60000);
+}
+
+function sureBaslat(){
+  if (sureBaslangic) return;
+  sureBaslangic = Date.now();
+  sureZamanlayici = setInterval(() => {
+    const sn = Math.floor((Date.now() - sureBaslangic) / 1000);
+    const dk = String(Math.floor(sn / 60)).padStart(2,"0");
+    const s = String(sn % 60).padStart(2,"0");
+    $("sure").textContent = dk + ":" + s;
+    durumYaz(dk + ":" + s);
+  }, 500);
+  ucretBaslat();
+}
+
+async function mesajlariKirp(sohbetId){
+  try {
+    const snap = await getDocs(collection(db,"sohbetler",sohbetId,"mesajlar"));
+    let mesajlar = [];
+    snap.forEach(d => mesajlar.push({id:d.id, ...d.data()}));
+    mesajlar.sort((a,b) => {
+      const ta = a.zaman?.toDate ? a.zaman.toDate().getTime() : Date.now();
+      const tb = b.zaman?.toDate ? b.zaman.toDate().getTime() : Date.now();
+      return ta - tb;
+    });
+    for (const m of mesajlar.slice(0, Math.max(0, mesajlar.length - 5))) {
+      try { await deleteDoc(doc(db,"sohbetler",sohbetId,"mesajlar",m.id)); } catch(e){}
+    }
+  } catch(e){}
+}
+
+async function cevapsizKaydet(){
+  if (cevapsizYazildi || baglandiMi) return;
+  if (grupMu) {
+    if (!grupId || aktifKatilimcilar.length > 1) return;
+    cevapsizYazildi = true;
+    try {
+      await addDoc(collection(db,"sohbetler",grupId,"mesajlar"), {
+        gonderenUid: benimUid,
+        gonderenAd: adAl(ben),
+        tip: "cevapsizArama",
+        aramaTipi: tip,
+        yazi: "Cevapsız arama",
+        zaman: serverTimestamp()
+      });
+      const guncelle = {sonMesaj: adAl(ben) + ": Cevapsız arama", sonMesajZamani: serverTimestamp()};
+      odaKatilimcilar.filter(u => u !== benimUid).forEach(u => { guncelle["okunmadi." + u] = increment(1); });
+      try { await updateDoc(doc(db,"sohbetler",grupId), guncelle); } catch(e){}
+      await mesajlariKirp(grupId);
+    } catch(e){}
+    return;
+  }
+  if (!arayanMiyim || !aramaId || !hedefUid) return;
+  cevapsizYazildi = true;
+  const sohbetId = [benimUid, hedefUid].sort().join("_");
+  try {
+    await addDoc(collection(db,"sohbetler",sohbetId,"mesajlar"), {
+      gonderenUid: benimUid,
+      gonderenAd: adAl(ben),
+      tip: "cevapsizArama",
+      aramaTipi: tip,
+      yazi: "Cevapsız arama",
+      zaman: serverTimestamp()
+    });
+    try {
+      await updateDoc(doc(db,"sohbetler",sohbetId), {
+        sonMesaj: "Cevapsız arama",
+        sonMesajZamani: serverTimestamp(),
+        ["okunmadi." + hedefUid]: increment(1)
+      });
+    } catch(e) {
+      await setDoc(doc(db,"sohbetler",sohbetId), {
+        katilimcilar: [benimUid, hedefUid],
+        sonMesaj: "Cevapsız arama",
+        sonMesajZamani: serverTimestamp(),
+        okunmadi: {[benimUid]: 0, [hedefUid]: 1}
+      }, {merge:true});
+    }
+    await mesajlariKirp(sohbetId);
+  } catch(e){}
+}
+
+async function tekKaydiSil(id){
+  if (!id) return;
+  try {
+    for (const alt of ["arayanAdaylar","arananAdaylar"]) {
+      const snap = await getDocs(collection(db,"aramalar",id,alt));
+      for (const d of snap.docs) {
+        try { await deleteDoc(d.ref); } catch(e){}
+      }
+    }
+    await deleteDoc(doc(db,"aramalar",id));
+  } catch(e){}
+}
+
+async function kaydiSil(){
+  if (grupMu && odaId && !odaKapandi) {
+    try {
+      const odaRef = doc(db,"aramalar",odaId);
+      const snap = await getDoc(odaRef);
+      if (snap.exists()) {
+        const v = snap.data();
+        const kalan = (v.aktifKatilimcilar || []).filter(u => u !== benimUid);
+        if (!kalan.length || v.ucretOdeyenUid === benimUid) {
+          try {
+            const davetSnap = await getDocs(query(collection(db,"aramalar"), where("grupAramaId","==",odaId)));
+            for (const d of davetSnap.docs) { try { await deleteDoc(d.ref); } catch(e){} }
+          } catch(e){}
+          for (const alt of ["baglantilar","adaylar"]) {
+            const altSnap = await getDocs(collection(db,"aramalar",odaId,alt));
+            for (const d of altSnap.docs) { try { await deleteDoc(d.ref); } catch(e){} }
+          }
+          await deleteDoc(odaRef);
+        } else {
+          try { await updateDoc(odaRef, {aktifKatilimcilar: arrayRemove(benimUid)}); } catch(e){}
+          const bagSnap = await getDocs(collection(db,"aramalar",odaId,"baglantilar"));
+          for (const d of bagSnap.docs) {
+            if (d.id.split("_").includes(benimUid)) { try { await deleteDoc(d.ref); } catch(e){} }
+          }
+          const adaySnap = await getDocs(collection(db,"aramalar",odaId,"adaylar"));
+          for (const d of adaySnap.docs) {
+            if ((d.data().cift || "").split("_").includes(benimUid)) { try { await deleteDoc(d.ref); } catch(e){} }
+          }
+        }
+      }
+    } catch(e){}
+  }
+  for (const id of [...davetler.keys()]) {
+    try { await deleteDoc(doc(db,"aramalar",id)); } catch(e){}
+  }
+  davetler.clear();
+  if (aramaId) await tekKaydiSil(aramaId);
+}
+
+async function aramaBitir(mesaj, hemenGit){
+  if (bittiMi) return;
+  bittiMi = true;
+  sesNormal();
+  zilDurdur();
+  if (sureZamanlayici) clearInterval(sureZamanlayici);
+  if (ucretZamanlayici) { clearInterval(ucretZamanlayici); ucretZamanlayici = null; }
+  if (kopmaZamanlayici) { clearTimeout(kopmaZamanlayici); kopmaZamanlayici = null; }
+  dinleyiciler.forEach(d => { try { d(); } catch(e){} });
+  if (yerelAkis) yerelAkis.getTracks().forEach(t => t.stop());
+  if (pc) { try { pc.onconnectionstatechange = null; pc.close(); } catch(e){} }
+  esler.forEach(es => { try { es.pc.onconnectionstatechange = null; es.pc.close(); } catch(e){} });
+  esler.clear();
+  if (mesaj) {
+    $("bekleme").style.display = "flex";
+    $("uzakVideo").style.display = "none";
+    $("grupVideolar").style.display = "none";
+    $("yerelVideo").style.display = "none";
+    $("ustBilgi").style.display = "none";
+    durumYaz(mesaj);
+  }
+  await kaydiSil();
+  setTimeout(() => location.href = "anasayfa.html", hemenGit ? 100 : 1400);
+}
+
+async function adayEkle(veri){
+  try {
+    const aday = new RTCIceCandidate(JSON.parse(veri.aday));
+    if (pc && pc.remoteDescription) await pc.addIceCandidate(aday);
+    else adayKuyrugu.push(aday);
+  } catch(e){}
+}
+async function kuyruguBosalt(){
+  for (const aday of adayKuyrugu) {
+    try { await pc.addIceCandidate(aday); } catch(e){}
+  }
+  adayKuyrugu = [];
+}
+
+async function kaliteAyarla(hedefPc){
+  const pclistesi = hedefPc ? [hedefPc] : [pc, ...[...esler.values()].map(es => es.pc)].filter(Boolean);
+  for (const birPc of pclistesi) {
+    const gonderici = birPc.getSenders().find(s => s.track && s.track.kind === "video");
+    if (!gonderici || !gonderici.getParameters || !gonderici.setParameters) continue;
+    try {
+      const p = gonderici.getParameters();
+      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = 2500000;
+      p.encodings[0].maxFramerate = 30;
+      p.degradationPreference = "maintain-resolution";
+      await gonderici.setParameters(p);
+    } catch(e) {
+      try {
+        const p = gonderici.getParameters();
+        if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = 2500000;
+        await gonderici.setParameters(p);
+      } catch(e2) {}
+    }
+  }
+}
+
+function baglantiKur(){
+  pc = new RTCPeerConnection({
+    iceServers: [
+      {urls:"stun:stun.l.google.com:19302"},
+      {urls:"stun:stun1.l.google.com:19302"},
+      {urls:"stun:stun2.l.google.com:19302"},
+      {urls:"stun:stun3.l.google.com:19302"}
+    ],
+    iceCandidatePoolSize: 4,
+    bundlePolicy: "max-bundle"
+  });
+  yerelAkis.getTracks().forEach(track => pc.addTrack(track, yerelAkis));
+  try {
+    const aktarici = pc.getTransceivers().find(t => t.sender && t.sender.track && t.sender.track.kind === "video");
+    if (aktarici && aktarici.setCodecPreferences && window.RTCRtpReceiver && RTCRtpReceiver.getCapabilities) {
+      const kodekler = RTCRtpReceiver.getCapabilities("video").codecs || [];
+      const sirali = [...kodekler].sort((a, b) => {
+        const ah = a.mimeType.toLowerCase().includes("h264") ? 0 : 1;
+        const bh = b.mimeType.toLowerCase().includes("h264") ? 0 : 1;
+        return ah - bh;
+      });
+      if (sirali.length) aktarici.setCodecPreferences(sirali);
+    }
+  } catch(e) {}
+  kaliteAyarla(pc);
+  uzakAkis = new MediaStream();
+  $("uzakVideo").srcObject = uzakAkis;
+  pc.ontrack = e => {
+    e.streams[0].getTracks().forEach(track => {
+      if (!uzakAkis.getTracks().includes(track)) uzakAkis.addTrack(track);
+    });
+    if (tip === "goruntulu") {
+      $("uzakVideo").style.display = "block";
+      $("bekleme").style.display = "none";
+      $("ustBilgi").style.display = "block";
+    }
+  };
+  pc.onicecandidate = async e => {
+    if (!e.candidate || !aramaId) return;
+    const alt = arayanMiyim ? "arayanAdaylar" : "arananAdaylar";
+    try {
+      await addDoc(collection(db,"aramalar",aramaId,alt), {
+        aday: JSON.stringify(e.candidate.toJSON())
+      });
+    } catch(err){}
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "connected") {
+      baglandiMi = true;
+      if (kopmaZamanlayici) { clearTimeout(kopmaZamanlayici); kopmaZamanlayici = null; }
+      kaliteAyarla(pc);
+      zilDurdur();
+      sureBaslat();
+      hoparlorUygula();
+      if (tip === "goruntulu") {
+        $("bekleme").style.display = "none";
+        $("ustBilgi").style.display = "block";
+      } else {
+        durumYaz("00:00");
+      }
+    }
+    if (["disconnected","failed"].includes(pc.connectionState) && baglandiMi && !kopmaZamanlayici) {
+      durumYaz("Bağlantı zayıf...");
+      kopmaZamanlayici = setTimeout(() => {
+        kopmaZamanlayici = null;
+        if (pc && !grupMu && !gecisYapiliyor && ["disconnected","failed"].includes(pc.connectionState)) {
+          aramaBitir("Bağlantı koptu", false);
+        }
+      }, 10000);
+    }
+    if (pc.connectionState === "closed" && baglandiMi && !grupMu && !gecisYapiliyor) {
+      aramaBitir("Arama bitti", false);
+    }
+  };
+}
+
+async function medyaAc(){
+  yerelAkis = await navigator.mediaDevices.getUserMedia({
+    audio: {echoCancellation:true, noiseSuppression:true, autoGainControl:true},
+    video: tip === "goruntulu"
+      ? {facingMode:"user", width:{ideal:720}, height:{ideal:960}, aspectRatio:{ideal:0.75}, frameRate:{ideal:30, max:30}}
+      : false
+  });
+  if (tip === "goruntulu") {
+    $("yerelVideo").srcObject = yerelAkis;
+    const ilkVideoTrack = yerelAkis.getVideoTracks()[0];
+    if (ilkVideoTrack) { ilkVideoTrack.contentHint = "detail"; kameraGenislet(ilkVideoTrack); }
+    $("yerelVideo").style.display = "block";
+    yerelKutuHazirla();
+  }
+  hoparlorUygula();
+}
+
+async function kisiBilgisiYukle(){
+  const snap = await getDoc(doc(db,"kullanicilar",hedefUid));
+  kisi = snap.exists() ? snap.data() : {};
+  $("avatar").innerHTML = avatarHtml(kisi);
+  const karsiArka = kisi.aramaArkaPlani || kisi.aramaKutucukResmi || "";
+  if (karsiArka) $("arkaPlan").style.backgroundImage = "url(" + JSON.stringify(karsiArka) + ")";
+  $("kisiAdi").textContent = adAl(kisi);
+  $("ustAd").textContent = adAl(kisi);
+  document.title = adAl(kisi);
+}
+
+async function arayanBaslat(){
+  if (!(await bakiyeYeterliMi())) {
+    durumYaz("Bakiyen yetersiz, cüzdandan yükle kanka");
+    setTimeout(() => location.href = "cuzdan.html", 1800);
+    return;
+  }
+  await kisiBilgisiYukle();
+  durumYaz(tip === "goruntulu" ? "Görüntülü aranıyor..." : "Aranıyor...");
+  await medyaAc();
+
+  const ref = doc(collection(db,"aramalar"));
+  aramaId = ref.id;
+  await setDoc(ref, {
+    arayanUid: benimUid,
+    arananUid: hedefUid,
+    arayanAd: adAl(ben),
+    arananAd: adAl(kisi),
+    tip: tip,
+    durum: "bekliyor",
+    zaman: serverTimestamp()
+  });
+
+  baglantiKur();
+  const teklif = await pc.createOffer();
+  await pc.setLocalDescription(teklif);
+  await updateDoc(ref, {teklif: JSON.stringify(teklif)});
+  zilCal();
+
+  setTimeout(async () => {
+    if (!baglandiMi && !bittiMi) { await cevapsizKaydet(); aramaBitir("Cevap yok", false); }
+  }, 45000);
+
+  dinleyiciler.push(onSnapshot(ref, async snap => {
+    if (bittiMi) return;
+    if (!snap.exists()) {
+      if (baglandiMi && !grupMu && !gecisYapiliyor) aramaBitir("Arama bitti", false);
+      return;
+    }
+    const v = snap.data();
+    if (v.durum === "reddedildi") { await cevapsizKaydet(); aramaBitir("Arama reddedildi", false); return; }
+    if (v.durum === "bitti" && !grupMu && !gecisYapiliyor) { aramaBitir("Arama bitti", false); return; }
+    if (v.cevap && !pc.remoteDescription) {
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(v.cevap)));
+        await kuyruguBosalt();
+        durumYaz("Bağlanıyor...");
+      } catch(e){}
+    }
+  }));
+
+  dinleyiciler.push(onSnapshot(collection(db,"aramalar",aramaId,"arananAdaylar"), s => {
+    s.docChanges().forEach(degisim => {
+      if (degisim.type === "added") adayEkle(degisim.doc.data());
+    });
+  }));
+}
+
+async function arananBaslat(){
+  const ref = doc(db,"aramalar",aramaId);
+  const ilk = await getDoc(ref);
+  if (!ilk.exists()) {
+    durumYaz("Arama bulunamadı");
+    setTimeout(() => location.href = "anasayfa.html", 1400);
+    return;
+  }
+  const v = ilk.data();
+  tip = v.tip || "sesli";
+  hedefUid = v.arayanUid;
+  if (v.grupMu && v.grupAramaId) {
+    grupId = v.grupId || grupId;
+    grupAdi = v.grupAdi || "Grup araması";
+    arayuzHazirla();
+    grupBasligiYaz();
+    durumYaz("Bağlanıyor...");
+    await medyaAc();
+    await odayaKatil(v.grupAramaId);
+    try { await deleteDoc(doc(db,"aramalar",aramaId)); } catch(e){}
+    aramaId = null;
+    return;
+  }
+  arayuzHazirla();
+  await kisiBilgisiYukle();
+  durumYaz("Bağlanıyor...");
+  await medyaAc();
+  baglantiKur();
+
+  let cevapVerildi = false;
+  dinleyiciler.push(onSnapshot(ref, async snap => {
+    if (bittiMi) return;
+    if (!snap.exists()) {
+      if (!grupMu && !gecisYapiliyor) aramaBitir(baglandiMi ? "Arama bitti" : "Arama iptal edildi", false);
+      return;
+    }
+    const veri = snap.data();
+    if (veri.durum === "bitti" && !grupMu && !gecisYapiliyor) { aramaBitir("Arama bitti", false); return; }
+    if (veri.teklif && !cevapVerildi) {
+      cevapVerildi = true;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(veri.teklif)));
+        await kuyruguBosalt();
+        const cevap = await pc.createAnswer();
+        await pc.setLocalDescription(cevap);
+        await updateDoc(ref, {cevap: JSON.stringify(cevap), durum:"kabul"});
+      } catch(e) {
+        durumYaz("Bağlanılamadı, tekrar dene");
+      }
+    }
+  }));
+
+  dinleyiciler.push(onSnapshot(collection(db,"aramalar",aramaId,"arayanAdaylar"), s => {
+    s.docChanges().forEach(degisim => {
+      if (degisim.type === "added") adayEkle(degisim.doc.data());
+    });
+  }));
+}
+
+
+function kameraGenislet(track){
+  try {
+    const cap = track && track.getCapabilities ? track.getCapabilities() : null;
+    if (cap && cap.zoom && cap.zoom.min) {
+      const ayar = track.getSettings ? track.getSettings() : {};
+      if (!ayar.zoom || ayar.zoom > cap.zoom.min) {
+        track.applyConstraints({advanced:[{zoom:cap.zoom.min}]}).catch(() => {});
+      }
+    }
+  } catch(e){}
+}
+function kutuArkaPlan(kutu, k){
+  const arka = (k && (k.aramaArkaPlani || k.aramaKutucukResmi)) || "";
+  if (!arka) return;
+  kutu.style.backgroundImage = "url(" + JSON.stringify(arka) + ")";
+  kutu.style.boxShadow = "inset 0 0 0 999px rgba(11,20,26,.28)";
+}
+function yerelKutuHazirla(){
+  if (!grupMu) return;
+  document.body.classList.remove("degisti");
+  let kutu = document.getElementById("yerelKutu");
+  if (!kutu) {
+    kutu = document.createElement("div");
+    kutu.className = "grupKutu";
+    kutu.id = "yerelKutu";
+    const avatarEl = document.createElement("div");
+    avatarEl.className = "grupAvatar";
+    avatarEl.id = "yerelAvatar";
+    const adEl = document.createElement("div");
+    adEl.className = "grupAd";
+    adEl.textContent = "Sen";
+    kutu.appendChild(avatarEl);
+    kutu.appendChild($("yerelVideo"));
+    kutu.appendChild(adEl);
+    $("grupVideolar").appendChild(kutu);
+  }
+  const avatarEl = document.getElementById("yerelAvatar");
+  if (avatarEl) avatarEl.innerHTML = avatarHtml(ben || {});
+  kutuArkaPlan(kutu, {...(ben || {}), aramaArkaPlani:(ben && ben.aramaArkaPlani) || localStorage.getItem("aramaArkaPlani") || ""});
+  if (tip === "goruntulu" && yerelAkis) $("yerelVideo").style.display = "block";
+  grupYerlesim();
+}
+function grupYerlesim(){
+  const izgara = $("grupVideolar");
+  if (!izgara) return;
+  const kutular = [...izgara.children];
+  const n = kutular.length;
+  if (!n) return;
+  kutular.forEach(k => k.style.gridColumn = "");
+  let sutun = 1;
+  if (n === 2) sutun = 1;
+  else if (n <= 6) sutun = 2;
+  else sutun = 3;
+  const satir = Math.ceil(n / sutun);
+  izgara.style.gridTemplateColumns = "repeat(" + sutun + ",1fr)";
+  izgara.style.gridTemplateRows = "repeat(" + satir + ",1fr)";
+  const yerelKutu = document.getElementById("yerelKutu");
+  if (yerelKutu && sutun > 1 && n % sutun === 1) yerelKutu.style.gridColumn = "1 / -1";
+}
+function grupBasligiYaz(){
+  yerelKutuHazirla();
+  $("avatar").textContent = "👥";
+  $("kisiAdi").textContent = grupAdi || "Grup araması";
+  $("ustAd").textContent = grupAdi || "Grup araması";
+  document.title = grupAdi || "Grup araması";
+}
+function ciftId(uid){ return [benimUid, uid].sort().join("_"); }
+
+function esKapat(uid){
+  const es = esler.get(uid);
+  if (!es) return;
+  esler.delete(uid);
+  if (es.kopma) clearTimeout(es.kopma);
+  try { es.pc.onconnectionstatechange = null; es.pc.close(); } catch(e){}
+  const kutu = document.getElementById("kutu-" + uid);
+  if (kutu) kutu.remove();
+  grupYerlesim();
+  if (grupMu && !esler.size && !bittiMi) {
+    $("bekleme").style.display = "flex";
+    $("ustBilgi").style.display = "none";
+    durumYaz("Bağlantı bekleniyor...");
+  }
+}
+
+function grupBaglantiKur(uid){
+  if (esler.has(uid)) return esler.get(uid);
+  const birPc = new RTCPeerConnection({
+    iceServers: [
+      {urls:"stun:stun.l.google.com:19302"},
+      {urls:"stun:stun1.l.google.com:19302"},
+      {urls:"stun:stun2.l.google.com:19302"},
+      {urls:"stun:stun3.l.google.com:19302"}
+    ],
+    iceCandidatePoolSize: 4,
+    bundlePolicy: "max-bundle"
+  });
+  yerelAkis.getTracks().forEach(track => birPc.addTrack(track, yerelAkis));
+  try {
+    const aktarici = birPc.getTransceivers().find(t => t.sender && t.sender.track && t.sender.track.kind === "video");
+    if (aktarici && aktarici.setCodecPreferences && window.RTCRtpReceiver && RTCRtpReceiver.getCapabilities) {
+      const kodekler = RTCRtpReceiver.getCapabilities("video").codecs || [];
+      const sirali = [...kodekler].sort((a,b) => (a.mimeType.toLowerCase().includes("h264") ? 0 : 1) - (b.mimeType.toLowerCase().includes("h264") ? 0 : 1));
+      if (sirali.length) aktarici.setCodecPreferences(sirali);
+    }
+  } catch(e){}
+  const akis = new MediaStream();
+  const kutu = document.createElement("div");
+  kutu.className = "grupKutu";
+  kutu.id = "kutu-" + uid;
+  const avatarEl = document.createElement("div");
+  avatarEl.className = "grupAvatar";
+  avatarEl.textContent = "?";
+  const videoEl = document.createElement("video");
+  videoEl.className = "grupVideo";
+  videoEl.autoplay = true;
+  videoEl.playsInline = true;
+  videoEl.srcObject = akis;
+  videoEl.style.opacity = tip === "goruntulu" ? "1" : "0";
+  if (tip === "goruntulu") {
+    videoEl.addEventListener("playing", () => { avatarEl.style.display = "none"; });
+    videoEl.addEventListener("pause", () => { avatarEl.style.display = "flex"; });
+    videoEl.addEventListener("emptied", () => { avatarEl.style.display = "flex"; });
+  }
+  const adEl = document.createElement("div");
+  adEl.className = "grupAd";
+  adEl.textContent = "Yükleniyor...";
+  kutu.appendChild(avatarEl);
+  kutu.appendChild(videoEl);
+  kutu.appendChild(adEl);
+  $("grupVideolar").appendChild(kutu);
+  yerelKutuHazirla();
+  grupYerlesim();
+  $("grupVideolar").style.display = "grid";
+  $("uzakVideo").style.display = "none";
+  getDoc(doc(db,"kullanicilar",uid)).then(snap => {
+    const k = snap.exists() ? snap.data() : {};
+    adEl.textContent = adAl(k);
+    avatarEl.innerHTML = avatarHtml(k);
+    kutuArkaPlan(kutu, k);
+  }).catch(() => { adEl.textContent = "Kullanıcı"; });
+
+  const es = {pc:birPc, akis:akis, kuyruk:[], teklifGonderildi:false, cevapVerildi:false, kopma:null};
+  esler.set(uid, es);
+  kaliteAyarla(birPc);
+  birPc.ontrack = e => {
+    e.streams[0].getTracks().forEach(track => {
+      if (!akis.getTracks().includes(track)) akis.addTrack(track);
+      if (track.kind === "video" && tip === "goruntulu") {
+        track.onmute = () => { avatarEl.style.display = "flex"; };
+        track.onunmute = () => { avatarEl.style.display = "none"; };
+        if (!track.muted) avatarEl.style.display = "none";
+      }
+    });
+    $("bekleme").style.display = "none";
+    $("ustBilgi").style.display = "block";
+  };
+  birPc.onicecandidate = async e => {
+    if (!e.candidate || !odaId) return;
+    try {
+      await addDoc(collection(db,"aramalar",odaId,"adaylar"), {
+        cift: ciftId(uid),
+        uid: benimUid,
+        aday: JSON.stringify(e.candidate.toJSON())
+      });
+    } catch(err){}
+  };
+  birPc.onconnectionstatechange = () => {
+    if (birPc.connectionState === "connected") {
+      grupBaglandiMi = true;
+      baglandiMi = true;
+      if (es.kopma) { clearTimeout(es.kopma); es.kopma = null; }
+      kaliteAyarla(birPc);
+      zilDurdur();
+      sureBaslat();
+      ucretBaslat();
+      hoparlorUygula();
+      $("bekleme").style.display = "none";
+      $("ustBilgi").style.display = "block";
+    }
+    if (["disconnected","failed"].includes(birPc.connectionState) && !es.kopma) {
+      es.kopma = setTimeout(() => {
+        es.kopma = null;
+        if (["disconnected","failed"].includes(birPc.connectionState)) esKapat(uid);
+      }, 10000);
+    }
+    if (birPc.connectionState === "closed") esKapat(uid);
+  };
+  return es;
+}
+
+async function teklifGonder(uid){
+  const es = grupBaglantiKur(uid);
+  if (es.teklifGonderildi) return;
+  es.teklifGonderildi = true;
+  const teklif = await es.pc.createOffer();
+  await es.pc.setLocalDescription(teklif);
+  await setDoc(doc(db,"aramalar",odaId,"baglantilar",ciftId(uid)), {
+    teklif: JSON.stringify(teklif),
+    teklifVeren: benimUid,
+    katilimcilar: [benimUid, uid]
+  }, {merge:true});
+}
+
+function baglantiDinle(){
+  dinleyiciler.push(onSnapshot(collection(db,"aramalar",odaId,"baglantilar"), s => {
+    s.docChanges().forEach(async degisim => {
+      if (degisim.type === "removed") return;
+      const parcalar = degisim.doc.id.split("_");
+      if (!parcalar.includes(benimUid)) return;
+      const diger = parcalar.find(u => u !== benimUid);
+      if (!diger || !odaKatilimcilar.includes(diger)) return;
+      const v = degisim.doc.data();
+      const es = grupBaglantiKur(diger);
+      try {
+        if (v.teklif && v.teklifVeren !== benimUid && !es.cevapVerildi) {
+          es.cevapVerildi = true;
+          await es.pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(v.teklif)));
+          for (const aday of es.kuyruk) { try { await es.pc.addIceCandidate(aday); } catch(e){} }
+          es.kuyruk = [];
+          const cevap = await es.pc.createAnswer();
+          await es.pc.setLocalDescription(cevap);
+          await updateDoc(degisim.doc.ref, {cevap: JSON.stringify(cevap), cevapVeren: benimUid});
+        } else if (v.cevap && v.cevapVeren !== benimUid && !es.pc.remoteDescription) {
+          await es.pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(v.cevap)));
+          for (const aday of es.kuyruk) { try { await es.pc.addIceCandidate(aday); } catch(e){} }
+          es.kuyruk = [];
+        }
+      } catch(e){}
+    });
+  }));
+}
+
+function adayDinle(){
+  dinleyiciler.push(onSnapshot(collection(db,"aramalar",odaId,"adaylar"), s => {
+    s.docChanges().forEach(async degisim => {
+      if (degisim.type !== "added") return;
+      const v = degisim.doc.data();
+      if (!v.uid || v.uid === benimUid) return;
+      if (!(v.cift || "").split("_").includes(benimUid)) return;
+      if (!odaKatilimcilar.includes(v.uid)) return;
+      const es = grupBaglantiKur(v.uid);
+      try {
+        const aday = new RTCIceCandidate(JSON.parse(v.aday));
+        if (es.pc.remoteDescription) await es.pc.addIceCandidate(aday);
+        else es.kuyruk.push(aday);
+      } catch(e){}
+    });
+  }));
+}
+
+function odaDinle(){
+  dinleyiciler.push(onSnapshot(doc(db,"aramalar",odaId), snap => {
+    if (!snap.exists()) {
+      if (grupMu && !bittiMi) { odaKapandi = true; aramaBitir("Arama bitti", false); }
+      return;
+    }
+    const v = snap.data();
+    odaKatilimcilar = v.katilimcilar || odaKatilimcilar;
+    grupAdi = v.grupAdi || grupAdi;
+    grupId = v.grupId || grupId;
+    ucretOdeyenUid = v.ucretOdeyenUid || ucretOdeyenUid;
+    grupBasligiYaz();
+    const yeniAktif = v.aktifKatilimcilar || [];
+    const eskiler = aktifKatilimcilar;
+    aktifKatilimcilar = yeniAktif;
+    eskiler.filter(u => u !== benimUid && !yeniAktif.includes(u)).forEach(esKapat);
+    yeniAktif.filter(u => u !== benimUid).forEach(u => {
+      grupBaglantiKur(u);
+      if (benimUid < u) teklifGonder(u).catch(() => {});
+    });
+    if (ucretOdeyenUid && ucretOdeyenUid !== benimUid && ucretZamanlayici) {
+      clearInterval(ucretZamanlayici);
+      ucretZamanlayici = null;
+    }
+    if (ucretOdeyenUid === benimUid && grupBaglandiMi) ucretBaslat();
+    if ($("kisilerPanel").style.display === "flex" && arkadaslarCache) kisilerCizArama();
+  }));
+}
+
+async function odaKur(katilimcilar){
+  grupMu = true;
+  odaKapandi = false;
+  odaKatilimcilar = katilimcilar;
+  aktifKatilimcilar = [benimUid];
+  ucretOdeyenUid = benimUid;
+  const ref = doc(collection(db,"aramalar"));
+  odaId = ref.id;
+  await setDoc(ref, {
+    grupOda: true,
+    arayanUid: benimUid,
+    katilimcilar: katilimcilar,
+    aktifKatilimcilar: [benimUid],
+    tip: tip,
+    durum: "aktif",
+    grupId: grupId || "",
+    grupAdi: grupAdi || "Grup araması",
+    ucretOdeyenUid: benimUid,
+    zaman: serverTimestamp()
+  });
+  baglantiDinle();
+  adayDinle();
+  odaDinle();
+  grupBasligiYaz();
+  $("grupVideolar").style.display = "grid";
+  $("uzakVideo").style.display = "none";
+}
+
+async function odayaKatil(id){
+  grupMu = true;
+  odaKapandi = false;
+  odaId = id;
+  const snap = await getDoc(doc(db,"aramalar",odaId));
+  if (!snap.exists()) throw new Error("oda yok");
+  const v = snap.data();
+  tip = v.tip || tip;
+  grupId = v.grupId || grupId;
+  grupAdi = v.grupAdi || grupAdi;
+  odaKatilimcilar = v.katilimcilar || [];
+  ucretOdeyenUid = v.ucretOdeyenUid || null;
+  arayuzHazirla();
+  grupBasligiYaz();
+  baglantiDinle();
+  adayDinle();
+  odaDinle();
+  await updateDoc(doc(db,"aramalar",odaId), {
+    aktifKatilimcilar: arrayUnion(benimUid),
+    katilimcilar: arrayUnion(benimUid)
+  });
+  $("grupVideolar").style.display = "grid";
+  $("uzakVideo").style.display = "none";
+}
+
+async function davetGonder(uid){
+  if (!uid || uid === benimUid || aktifKatilimcilar.includes(uid)) return;
+  davetEdilenler.add(uid);
+  const ref = doc(collection(db,"aramalar"));
+  await setDoc(ref, {
+    arayanUid: benimUid,
+    arananUid: uid,
+    arayanAd: adAl(ben),
+    tip: tip,
+    durum: "bekliyor",
+    grupMu: true,
+    grupAramaId: odaId,
+    grupId: grupId || "",
+    grupAdi: grupAdi || "Grup araması",
+    zaman: serverTimestamp()
+  });
+  davetler.set(ref.id, uid);
+  dinleyiciler.push(onSnapshot(ref, snap => {
+    if (!snap.exists()) { davetler.delete(ref.id); return; }
+    if (snap.data().durum === "reddedildi") {
+      davetler.delete(ref.id);
+      davetEdilenler.delete(uid);
+      deleteDoc(ref).catch(() => {});
+      if (odaId) updateDoc(doc(db,"aramalar",odaId), {katilimcilar: arrayRemove(uid)}).catch(() => {});
+      if ($("kisilerPanel").style.display === "flex" && arkadaslarCache) kisilerCizArama();
+    }
+  }));
+  setTimeout(async () => {
+    try {
+      const snap = await getDoc(ref);
+      if (snap.exists() && snap.data().durum === "bekliyor" && !aktifKatilimcilar.includes(uid)) {
+        await deleteDoc(ref);
+        davetler.delete(ref.id);
+        davetEdilenler.delete(uid);
+        if (odaId) updateDoc(doc(db,"aramalar",odaId), {katilimcilar: arrayRemove(uid)}).catch(() => {});
+      }
+    } catch(e){}
+  }, 45000);
+}
+
+async function grupAramaBaslat(){
+  if (!(await bakiyeYeterliMi())) {
+    durumYaz("Bakiyen yetersiz, cüzdandan yükle kanka");
+    setTimeout(() => location.href = "cuzdan.html", 1800);
+    return;
+  }
+  const snap = await getDoc(doc(db,"sohbetler",grupId));
+  if (!snap.exists()) {
+    durumYaz("Grup bulunamadı");
+    setTimeout(() => location.href = "anasayfa.html", 1400);
+    return;
+  }
+  const v = snap.data();
+  grupAdi = v.grupAdi || "Grup";
+  const digerler = (v.katilimcilar || []).filter(u => u !== benimUid);
+  grupBasligiYaz();
+  if (!digerler.length) {
+    durumYaz("Grupta başka kimse yok kanka, önce Kişiler'den ekle");
+    setTimeout(() => location.href = "sohbet.html?grupId=" + encodeURIComponent(grupId), 2000);
+    return;
+  }
+  durumYaz(tip === "goruntulu" ? "Grup görüntülü aranıyor..." : "Grup aranıyor...");
+  await medyaAc();
+  await odaKur([benimUid, ...digerler]);
+  zilCal();
+  await Promise.all(digerler.map(uid => davetGonder(uid)));
+  setTimeout(async () => {
+    if (!grupBaglandiMi && aktifKatilimcilar.length <= 1 && !bittiMi) {
+      await cevapsizKaydet();
+      aramaBitir("Cevap yok", false);
+    }
+  }, 45000);
+}
+
+function davetDinle(){
+  const q = query(collection(db,"aramalar"), where("arananUid","==",benimUid));
+  dinleyiciler.push(onSnapshot(q, async s => {
+    for (const d of s.docs) {
+      const v = d.data();
+      if (v.durum !== "bekliyor" || !v.grupMu) continue;
+      const z = v.zaman?.toDate ? v.zaman.toDate().getTime() : 0;
+      if (z && Date.now() - z > 90000) { deleteDoc(d.ref).catch(() => {}); continue; }
+      if (d.id === aramaId || grupMu || bittiMi || gecisYapiliyor) continue;
+      if (!pc || v.arayanUid !== hedefUid) continue;
+      gecisYapiliyor = true;
+      try {
+        const eskiAramaId = aramaId;
+        tip = v.tip || tip;
+        grupId = v.grupId || grupId;
+        grupAdi = v.grupAdi || "Grup araması";
+        if (pc) { pc.onconnectionstatechange = null; pc.close(); pc = null; }
+        $("uzakVideo").style.display = "none";
+        await odayaKatil(v.grupAramaId);
+        try { await deleteDoc(doc(db,"aramalar",d.id)); } catch(e){}
+        aramaId = null;
+        await tekKaydiSil(eskiAramaId);
+      } catch(e){}
+      gecisYapiliyor = false;
+      break;
+    }
+  }));
+}
+
+function kisilerCizArama(){
+  const liste = arkadaslarCache || [];
+  if (!liste.length) {
+    $("kisilerListe").innerHTML = `<div class="bos">Henüz arkadaşın yok kanka.</div>`;
+    return;
+  }
+  $("kisilerListe").innerHTML = liste.map(k => {
+    const aramada = aktifKatilimcilar.includes(k.uid) || (!grupMu && k.uid === hedefUid);
+    const davetli = davetEdilenler.has(k.uid) && !aramada;
+    return `
+    <div class="kisiSatir">
+      <div class="kisiAvatar">${avatarHtml(k)}</div>
+      <div class="kisiAd">${esc(adAl(k))}</div>
+      <button class="ekleBtn" data-ekle="${esc(k.uid)}" ${aramada || davetli ? "disabled" : ""}>${aramada ? "Aramada" : davetli ? "Davet edildi" : "Ekle"}</button>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-ekle]").forEach(btn => {
+    btn.onclick = () => ekleKisi(btn.dataset.ekle, btn);
+  });
+}
+
+async function ekleKisi(uid, btn){
+  btn.disabled = true;
+  btn.textContent = "Davet ediliyor...";
+  try {
+    if (grupMu) {
+      await updateDoc(doc(db,"aramalar",odaId), {katilimcilar: arrayUnion(uid)});
+      if (!odaKatilimcilar.includes(uid)) odaKatilimcilar.push(uid);
+      await davetGonder(uid);
+    } else {
+      if (!hedefUid || !pc) throw new Error("arama yok");
+      const eskiAramaId = aramaId;
+      const eskiHedef = hedefUid;
+      grupAdi = "Grup araması";
+      await odaKur([benimUid, eskiHedef, uid]);
+      await Promise.all([davetGonder(eskiHedef), davetGonder(uid)]);
+      gecisYapiliyor = true;
+      if (pc) { pc.onconnectionstatechange = null; pc.close(); pc = null; }
+      $("uzakVideo").style.display = "none";
+      aramaId = null;
+      await tekKaydiSil(eskiAramaId);
+      gecisYapiliyor = false;
+    }
+    btn.textContent = "Davet edildi";
+  } catch(e) {
+    gecisYapiliyor = false;
+    btn.disabled = false;
+    btn.textContent = "Ekle";
+    alert("Davet gönderilemedi kanka, tekrar dene.");
+  }
+  if ($("kisilerPanel").style.display === "flex" && arkadaslarCache) kisilerCizArama();
+}
+
+async function kisilerPanelAcArama(){
+  $("kisilerPanel").style.display = "flex";
+  if (!arkadaslarCache) {
+    $("kisilerListe").innerHTML = `<div class="bos">Yükleniyor...</div>`;
+    try {
+      const benSnap = await getDoc(doc(db,"kullanicilar",benimUid));
+      ben = benSnap.exists() ? benSnap.data() : ben;
+    } catch(e){}
+    const liste = [];
+    for (const uid of (ben.arkadaslar || [])) {
+      try {
+        const snap = await getDoc(doc(db,"kullanicilar",uid));
+        if (snap.exists()) liste.push({uid, ...snap.data()});
+      } catch(e){}
+    }
+    arkadaslarCache = liste;
+  }
+  kisilerCizArama();
+}
+$("kisiEkleBtn").onclick = kisilerPanelAcArama;
+$("kisilerKapat").onclick = () => $("kisilerPanel").style.display = "none";
+$("kisilerPanel").onclick = e => { if (e.target === $("kisilerPanel")) $("kisilerPanel").style.display = "none"; };
+
+function arayuzHazirla(){
+  const goruntulu = tip === "goruntulu";
+  $("kameraKontrol").style.display = goruntulu ? "block" : "none";
+  $("cevirKontrol").style.display = goruntulu ? "block" : "none";
+  hoparlorAcik = goruntulu;
+  $("hoparlorBtn").classList.toggle("aktif", hoparlorAcik);
+  hoparlorUygula();
+  const arka = ben.aramaArkaPlani || localStorage.getItem("aramaArkaPlani") || ben.sohbetArkaPlani || ben.arkaPlan || localStorage.getItem("sohbetArkaPlani") || "";
+  if (arka) $("arkaPlan").style.backgroundImage = "url('" + arka + "')";
+}
+
+$("yerelVideo").onclick = () => { if (!grupMu) document.body.classList.toggle("degisti"); };
+$("uzakVideo").onclick = () => {
+  if (document.body.classList.contains("degisti")) document.body.classList.remove("degisti");
+};
+
+$("mikrofonBtn").onclick = () => {
+  if (!yerelAkis) return;
+  const track = yerelAkis.getAudioTracks()[0];
+  if (!track) return;
+  track.enabled = !track.enabled;
+  $("mikrofonBtn").classList.toggle("kapali", !track.enabled);
+};
+$("kameraBtn").onclick = () => {
+  if (!yerelAkis) return;
+  const track = yerelAkis.getVideoTracks()[0];
+  if (!track) return;
+  track.enabled = !track.enabled;
+  $("kameraBtn").classList.toggle("kapali", !track.enabled);
+  $("yerelVideo").style.opacity = track.enabled ? "1" : "0.25";
+};
+$("cevirBtn").onclick = async () => {
+  if (!yerelAkis || (!pc && !esler.size) || ceviriliyor) return;
+  const eskiTrack = yerelAkis.getVideoTracks()[0];
+  if (!eskiTrack) return;
+  ceviriliyor = true;
+  const hedefOn = !onKamera;
+  const kameraAcikti = eskiTrack.enabled;
+  let yeniTrack = null;
+  try {
+    let cihazId = "";
+    try {
+      const cihazlar = await navigator.mediaDevices.enumerateDevices();
+      const kameralar = cihazlar.filter(c => c.kind === "videoinput");
+      const etiket = c => (c.label || "").toLocaleLowerCase("tr");
+      const uygun = kameralar.filter(c => hedefOn
+        ? (etiket(c).includes("front") || etiket(c).includes("ön"))
+        : (etiket(c).includes("back") || etiket(c).includes("arka")));
+      const secilen = uygun.find(c => !etiket(c).includes("ultra") && !etiket(c).includes("tele")) || uygun[0];
+      if (secilen) cihazId = secilen.deviceId;
+    } catch(e) {}
+    const boyut = {width:{ideal:720}, height:{ideal:960}, aspectRatio:{ideal:0.75}, frameRate:{ideal:30, max:30}};
+    const denemeler = [];
+    if (cihazId) denemeler.push(Object.assign({deviceId:{exact:cihazId}}, boyut));
+    denemeler.push(Object.assign({facingMode:{exact:hedefOn ? "user" : "environment"}}, boyut));
+    eskiTrack.stop();
+    let sonHata = null;
+    for (const video of denemeler) {
+      try {
+        const yeniAkis = await navigator.mediaDevices.getUserMedia({video});
+        yeniTrack = yeniAkis.getVideoTracks()[0];
+        if (!yeniTrack) continue;
+        const gercek = yeniTrack.getSettings ? yeniTrack.getSettings().facingMode : "";
+        if (gercek && ((hedefOn && gercek !== "user") || (!hedefOn && gercek !== "environment"))) {
+          yeniTrack.stop();
+          yeniTrack = null;
+          continue;
+        }
+        break;
+      } catch(e) { sonHata = e; }
+    }
+    if (!yeniTrack) throw sonHata || new Error("kamera yok");
+    yeniTrack.enabled = kameraAcikti;
+    yeniTrack.contentHint = "detail";
+    for (const hedefPc of [pc, ...[...esler.values()].map(es => es.pc)].filter(Boolean)) {
+      const gonderici = hedefPc.getSenders().find(s => s.track && s.track.kind === "video");
+      if (gonderici) await gonderici.replaceTrack(yeniTrack);
+    }
+    yerelAkis.removeTrack(eskiTrack);
+    yerelAkis.addTrack(yeniTrack);
+    kameraGenislet(yeniTrack);
+    $("yerelVideo").srcObject = yerelAkis;
+    onKamera = hedefOn;
+    $("yerelVideo").style.transform = onKamera ? "scaleX(-1)" : "none";
+    kaliteAyarla();
+  } catch(e) {
+    try {
+      if (yeniTrack) yeniTrack.stop();
+      let geriTrack = null;
+      const boyut = {width:{ideal:720}, height:{ideal:960}, aspectRatio:{ideal:0.75}, frameRate:{ideal:30, max:30}};
+      const geriDenemeler = [
+        Object.assign({facingMode:{exact:onKamera ? "user" : "environment"}}, boyut),
+        Object.assign({facingMode:onKamera ? "user" : "environment"}, boyut)
+      ];
+      for (const video of geriDenemeler) {
+        try {
+          const geriAkis = await navigator.mediaDevices.getUserMedia({video});
+          geriTrack = geriAkis.getVideoTracks()[0];
+          if (geriTrack) break;
+        } catch(e2) {}
+      }
+      if (geriTrack) {
+        geriTrack.enabled = kameraAcikti;
+        geriTrack.contentHint = "detail";
+        for (const hedefPc of [pc, ...[...esler.values()].map(es => es.pc)].filter(Boolean)) {
+          const gonderici = hedefPc.getSenders().find(s => s.track && s.track.kind === "video");
+          if (gonderici) await gonderici.replaceTrack(geriTrack);
+        }
+        yerelAkis.removeTrack(eskiTrack);
+        yerelAkis.addTrack(geriTrack);
+        $("yerelVideo").srcObject = yerelAkis;
+        kaliteAyarla();
+      }
+    } catch(e2) {}
+  } finally {
+    ceviriliyor = false;
+  }
+};
+$("hoparlorBtn").onclick = async () => {
+  hoparlorAcik = !hoparlorAcik;
+  $("hoparlorBtn").classList.toggle("aktif", hoparlorAcik);
+  hoparlorUygula();
+  try {
+    if (true) {
+      const cihazlar = await navigator.mediaDevices.enumerateDevices();
+      const hoparlor = cihazlar.find(c =>
+        c.kind === "audiooutput" &&
+        (c.label.toLocaleLowerCase("tr").includes("hoparlör") ||
+         c.label.toLowerCase().includes("speaker"))
+      );
+      for (const videoEl of [$("uzakVideo"), ...document.querySelectorAll(".grupVideo")]) {
+        if (videoEl.setSinkId) await videoEl.setSinkId(hoparlorAcik && hoparlor ? hoparlor.deviceId : "");
+      }
+    }
+  } catch(e){}
+};
+$("bitirBtn").onclick = async () => {
+  await cevapsizKaydet();
+  if (aramaId && !grupMu) {
+    try { await updateDoc(doc(db,"aramalar",aramaId), {durum:"bitti"}); } catch(e){}
+  }
+  aramaBitir(null, true);
+};
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.href = "index.html"; return; }
+  benimUid = user.uid;
+  try { if (window.DertOrtagiAndroid && DertOrtagiAndroid.kaydet) DertOrtagiAndroid.kaydet(user.uid, user.refreshToken || ""); } catch(e){}
+  const benSnap = await getDoc(doc(db,"kullanicilar",benimUid));
+  ben = benSnap.exists() ? benSnap.data() : {};
+  try {
+    const fiyatSnap = await getDoc(doc(db,"ayarlar","fiyatlar"));
+    if (fiyatSnap.exists()) fiyatlar = {...fiyatlar, ...fiyatSnap.data()};
+  } catch(e){}
+  if (ben.engelli) { alert("Hesabın engellenmiş kanka, arama yapamazsın."); location.href = "anasayfa.html"; return; }
+  try { const aa = ben.aramaArkaPlani || localStorage.getItem("aramaArkaPlani") || ""; if (aa && window.DertOrtagiAndroid && DertOrtagiAndroid.aramaArkaKaydet) DertOrtagiAndroid.aramaArkaKaydet(aa); } catch(e){}
+  arayuzHazirla();
+  davetDinle();
+  try {
+    if (grupId && arayanMiyim) {
+      await grupAramaBaslat();
+    } else if (arayanMiyim) {
+      if (!hedefUid) { location.href = "anasayfa.html"; return; }
+      await arayanBaslat();
+    } else {
+      await arananBaslat();
+    }
+  } catch(e) {
+    durumYaz(tip === "goruntulu"
+      ? "Kamera ve mikrofon izni vermen lazım kanka"
+      : "Mikrofon izni vermen lazım kanka");
+    setTimeout(() => aramaBitir(null, true), 2200);
+  }
+});
+</script>
+</body>
+</html>
